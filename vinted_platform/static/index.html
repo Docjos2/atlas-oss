@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2026 Atlas contributors -->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5" />
+<title>Atlas</title>
+<meta name="description" content="Atlas: snipe underpriced listings across 7 marketplaces, check photos with your own AI, and work it all from one chat." />
+<meta name="theme-color" content="#0a0a0a" id="meta-theme-color" />
+<meta name="color-scheme" content="dark light" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Atlas" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/icon.svg" />
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem('atlas_theme');
+    var theme = saved === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', theme);
+    var meta = document.getElementById('meta-theme-color');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0a0a0a' : '#fafafa');
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="/static/styles.css" />
+<link rel="stylesheet" href="/static/agent_ui.css" />
+</head>
+<body class="app" data-tab="deals">
+<div class="ax-shell" id="ax-shell">
+
+  <!-- ------------------------------------------------------------ LEFT RAIL -->
+  <aside class="rail" id="rail" aria-label="Atlas">
+    <div class="rail__brand">
+      <span class="brand-mark" aria-hidden="true"><i data-icon="radar"></i></span>
+      <span class="stack grow">
+        <strong class="brand-name">Atlas</strong>
+        <small id="brand-sub" class="t3 xs clip">Deal radar</small>
+      </span>
+    </div>
+
+    <div class="rail__scroll">
+      <nav class="tabbar" id="tabbar" aria-label="Primary">
+        <button class="navrow tab" data-tab="deals" type="button"><i data-icon="tag"></i><span>Deals</span><span class="n num" id="nav-count-deals"></span></button>
+        <button class="navrow tab" data-tab="watchlists" type="button"><i data-icon="eye"></i><span>Watchlists</span><span class="n num" id="nav-count-watchlists"></span></button>
+        <button class="navrow tab" data-tab="agent" type="button"><i data-icon="chat"></i><span>Chat</span><span class="n"></span></button>
+        <button class="navrow tab" data-tab="accounts" type="button"><i data-icon="users"></i><span>Accounts</span><span class="n num" id="nav-count-accounts"></span></button>
+        <button class="navrow tab" data-tab="settings" type="button"><i data-icon="settings"></i><span>Settings</span><span class="n"></span></button>
+        <button class="navrow tab tab--logs" data-tab="logs" type="button"><i data-icon="logs"></i><span>Logs</span><span class="n num" id="nav-count-logs"></span></button>
+      </nav>
+
+      <div class="sect">
+        <button class="sect__toggle" type="button" id="rail-snipes-toggle" aria-expanded="true" aria-controls="rail-snipes"><i data-icon="chev-d" data-size="14"></i><span>Snipes</span></button>
+        <button class="iconbtn iconbtn--sm" type="button" data-act="wl-new" title="New snipe" aria-label="New snipe"><i data-icon="plus" data-size="14"></i></button>
+      </div>
+      <div id="rail-snipes" class="rail__snipes"></div>
+    </div>
+
+    <div class="rail__foot" id="ax-sidebar-foot">
+      <div class="userchip" id="ax-user-chip">
+        <span class="me" id="ax-user-initials" aria-hidden="true">A</span>
+        <button class="userchip__meta" type="button" data-act="open-settings" data-sec="account" title="Account settings">
+          <span class="clip" id="ax-user-email">Atlas account</span>
+          <span class="t3 xs" id="ax-user-mode">Self-host</span>
+        </button>
+        <span class="tag" id="ax-plan-badge">Free</span>
+      </div>
+      <button id="ax-upgrade-btn" class="linkbtn xs" type="button" hidden>See what Atlas Cloud adds</button>
+    </div>
+  </aside>
+
+  <!-- ------------------------------------------------------------ CENTRE -->
+  <main id="main" class="main" aria-live="polite">
+    <header class="topbar" id="topbar">
+      <button id="ax-sidebar-toggle" class="iconbtn hide-mobile" type="button" title="Show or hide the sidebar" aria-label="Show or hide the sidebar" aria-expanded="true"><i data-icon="sidebar"></i></button>
+      <div class="topbar__title">
+        <h1 id="view-title">Deals</h1>
+        <span id="view-sub" class="t3 sm clip"></span>
+      </div>
+      <div class="topbar__actions">
+        <button id="pill-active" class="tag tag--btn" type="button" title="Scan schedule"><span id="pill-active-text">Live</span></button>
+        <button id="pill-mode" class="tag tag--btn" type="button" data-paid title="Buying mode">Dry run</button>
+        <button id="btn-scan" class="btn" type="button" data-views="deals watchlists logs" title="Scan every live snipe now"><i data-icon="repeat"></i><span class="lbl">Scan now</span></button>
+        <button id="btn-new-watchlist" class="btn btn--primary" type="button" data-views="deals watchlists"><i data-icon="plus"></i><span class="lbl">New snipe</span></button>
+        <button id="btn-new-account" class="btn btn--primary" type="button" data-views="accounts"><i data-icon="plus"></i><span class="lbl">Connect account</span></button>
+        <button id="ax-chat-clear" class="btn" type="button" data-views="agent" title="Start a new conversation"><i data-icon="edit"></i><span class="lbl">New chat</span></button>
+        <button id="ax-chat-toggle" class="btn" type="button" data-views="deals watchlists accounts settings" aria-expanded="false" title="Ask Atlas"><i data-icon="spark"></i><span class="lbl">Ask Atlas</span></button>
+        <button id="ax-pane-toggle" class="iconbtn hide-mobile" type="button" title="Show or hide the artifact pane" aria-label="Show or hide the artifact pane" aria-expanded="false"><i data-icon="panel"></i></button>
+        <button id="ax-theme-toggle" class="iconbtn" type="button" title="Switch light or dark theme" aria-label="Switch light or dark theme"><i data-icon="sun"></i></button>
+      </div>
+    </header>
+
+    <div class="views" id="views">
+      <div id="boot" class="boot">
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="t2">Starting Atlas</p>
+      </div>
+
+      <!-- ------------------------------------------------------------ DEALS -->
+      <section id="view-deals" class="view" hidden>
+        <div class="subbar subbar--tabs" id="deal-subbar">
+          <div class="mtabs" id="deal-site-filter" role="tablist" aria-label="Marketplace (keys 1 to 9)"></div>
+        </div>
+        <div class="feedbar" id="deal-feedbar">
+          <span class="livestat" id="deal-live" role="status"><span id="deal-live-text">Live, updating</span></span>
+          <button class="btn btn--sm btn--quiet" id="deal-pause" type="button" aria-pressed="false"><i data-icon="pause" data-size="14"></i><span>Pause</span></button>
+          <span id="deal-site-alert" class="sitealert" hidden></span>
+          <span id="deal-feed-chip" class="feedchip" hidden></span>
+          <span class="grow"></span>
+          <div class="seg" id="deal-sort" role="tablist" aria-label="Sort deals">
+            <button type="button" data-sort="best" aria-selected="true">Best</button>
+            <button type="button" data-sort="newest" aria-selected="false">Newest</button>
+          </div>
+          <div class="chips chips--quiet" id="deal-filters" role="group" aria-label="Deal status">
+            <button class="chip" data-filter="all" aria-pressed="true" type="button">All</button>
+            <button class="chip" data-filter="new" aria-pressed="false" type="button">New</button>
+            <button class="chip" data-filter="dismissed" aria-pressed="false" type="button">Dismissed</button>
+            <button class="chip" data-filter="bought" aria-pressed="false" type="button" data-paid>Bought</button>
+          </div>
+          <label class="sr-only" for="deal-grade-filter">Grade</label>
+          <select id="deal-grade-filter" class="select select--sm select--ghost" aria-label="Grade">
+            <option value="">Any grade</option>
+            <option value="A">Grade A</option>
+            <option value="B">Grade A or B</option>
+            <option value="C">Grade A to C</option>
+          </select>
+          <div class="seg seg--icons" id="deal-view-toggle" role="tablist" aria-label="Deal view">
+            <button type="button" data-view="cards" aria-selected="true" title="Cards" aria-label="Cards"><i data-icon="grid" data-size="14"></i></button>
+            <button type="button" data-view="compact" aria-selected="false" title="Compact" aria-label="Compact"><i data-icon="list" data-size="14"></i></button>
+          </div>
+        </div>
+        <div id="deals-summary" class="sr-only" aria-live="polite"></div>
+        <div id="deals-list" class="list"></div>
+      </section>
+
+      <!-- ----------------------------------------------------------- WATCHLISTS -->
+      <section id="view-watchlists" class="view" hidden>
+        <div id="watchlist-limit" class="summary t3 sm"></div>
+        <div id="watchlists-list" class="list"></div>
+        <!-- The "describe a snipe" box sits under the list, docked to the bottom like a chat box
+             (in the middle of the page when there are no snipes yet), never above the results. -->
+        <div class="front front--dock">
+          <form class="composer" id="snipe-prompt-form" autocomplete="off">
+            <label class="sr-only" for="snipe-prompt">Describe what to snipe</label>
+            <textarea id="snipe-prompt" rows="2" placeholder="Describe what to snipe in one sentence, for example: iPhone 15 Pro under $480 in Phoenix on OfferUp, skip cracked or locked"></textarea>
+            <div class="composer__bar">
+              <button class="chip" type="button" data-act="prompt-example" data-text="iPhone 15 Pro 128GB under $480 in Phoenix on OfferUp and Facebook, skip cracked or locked">iPhone 15 Pro</button>
+              <button class="chip" type="button" data-act="prompt-example" data-text="PS5 Slim disc under $260 on Facebook and Craigslist, skip digital">PS5 Slim</button>
+              <button class="chip hide-narrow" type="button" data-act="prompt-example" data-text="Nintendo Switch OLED under $150 on Mercari, skip lite">Switch OLED</button>
+              <span class="grow"></span>
+              <button class="send" type="submit" aria-label="Fill in the snipe form"><i data-icon="up"></i></button>
+            </div>
+          </form>
+        </div>
+        <div id="watchlists-presets"></div>
+      </section>
+
+      <!-- -------------------------------------------------------------- CHAT -->
+      <section id="view-agent" class="view view--chat" hidden>
+        <div id="agent-root" class="chatview">
+          <div class="chat-slot" id="ax-chat-slot-view"></div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------------- ACCOUNTS -->
+      <section id="view-accounts" class="view" hidden>
+        <div id="accounts-list" class="list"></div>
+        <div data-paid>
+          <h2 class="listhead">Buy locks</h2>
+          <div id="locks-list" class="list"></div>
+        </div>
+        <h2 class="listhead">Activity</h2>
+        <div id="audit-list" class="list"></div>
+      </section>
+
+      <!-- ----------------------------------------------------------------- LOGS -->
+      <!-- What each site, snipe and photo check did, ready to paste into Discord. -->
+      <section id="view-logs" class="view" hidden>
+        <div class="subbar subbar--tabs">
+          <div class="mtabs" id="logs-site-tabs" role="tablist" aria-label="Marketplace"></div>
+        </div>
+        <div class="feedbar logbar" id="logs-bar">
+          <label class="sr-only" for="logs-snipe">Snipe</label>
+          <select id="logs-snipe" class="select select--sm" aria-label="Snipe"><option value="">Every snipe</option></select>
+          <label class="sr-only" for="logs-source">Part</label>
+          <select id="logs-source" class="select select--sm" aria-label="Part of Atlas">
+            <option value="">Everything</option>
+            <option value="site">Sites</option>
+            <option value="scan">Scans</option>
+            <option value="auto_check">Auto photo checks</option>
+            <option value="photo_check">Photo checks</option>
+            <option value="atlas_ai">Atlas AI</option>
+            <option value="alerts">Alerts</option>
+            <option value="poller">Scanner</option>
+          </select>
+          <label class="sr-only" for="logs-level">Level</label>
+          <select id="logs-level" class="select select--sm" aria-label="Level">
+            <option value="">All levels</option>
+            <option value="info">Info and up</option>
+            <option value="warn">Warnings and errors</option>
+            <option value="error">Errors only</option>
+          </select>
+          <label class="sr-only" for="logs-q">Search the log</label>
+          <input id="logs-q" class="input input--sm logbar__q" type="search" placeholder="Search" autocomplete="off" spellcheck="false" />
+          <button class="btn btn--sm" id="logs-pause" type="button" aria-pressed="false"><i data-icon="pause" data-size="14"></i><span>Pause</span></button>
+        </div>
+        <div class="logcopy">
+          <p class="t3 sm logcopy__note"><i data-icon="lock" data-size="14"></i><span>Keys, passwords, proxies, cookies, emails and phone numbers are removed before anything is saved or copied.</span></p>
+          <div class="logcopy__acts">
+            <button class="btn btn--primary btn--sm" id="logs-copy-discord" type="button"><i data-icon="copy" data-size="14"></i><span>Copy for Discord</span></button>
+            <a class="btn btn--sm" id="logs-discord" data-discord target="_blank" rel="noopener noreferrer">Join the Discord for help</a>
+            <button class="btn btn--sm" id="logs-copy-full" type="button"><i data-icon="copy" data-size="14"></i><span>Copy full log</span></button>
+            <button class="btn btn--sm" id="logs-download" type="button"><i data-icon="download" data-size="14"></i><span>Download .txt</span></button>
+          </div>
+        </div>
+        <div id="logs-health" class="loghealth" aria-label="Site health"></div>
+        <div id="logs-status" class="sr-only" role="status" aria-live="polite"></div>
+        <div id="logs-list" class="loglist" role="log" aria-label="Log lines, newest first"></div>
+      </section>
+
+      <!-- ------------------------------------------------------------- SETTINGS -->
+      <section id="view-settings" class="view" hidden>
+        <div class="settings">
+          <nav class="settings__nav" id="settings-nav" aria-label="Settings sections">
+            <button class="navrow" type="button" data-sec="ai"><i data-icon="spark"></i><span>AI model</span></button>
+            <button class="navrow" type="button" data-sec="markets"><i data-icon="store"></i><span>Marketplaces</span></button>
+            <button class="navrow" type="button" data-sec="scanning"><i data-icon="clock"></i><span>Scanning</span></button>
+            <button class="navrow" type="button" data-sec="alerts"><i data-icon="bell"></i><span>Alerts</span></button>
+            <button class="navrow" type="button" data-sec="presets"><i data-icon="grid"></i><span>Starter presets</span></button>
+            <button class="navrow" type="button" data-sec="connector"><i data-icon="plug"></i><span>Connector</span></button>
+            <button class="navrow" type="button" data-sec="buying" data-paid><i data-icon="dollar"></i><span>Profit and buying</span></button>
+            <button class="navrow" type="button" data-sec="account"><i data-icon="user"></i><span>Account</span></button>
+            <button class="navrow navrow--link" type="button" data-act="open-logs"><i data-icon="logs"></i><span>Logs</span></button>
+          </nav>
+
+          <div class="settings__body">
+            <!-- AI model -->
+            <section class="setsec" data-sec="ai" hidden>
+              <h2 class="h1">AI model</h2>
+              <div class="setstatus" id="set-ai-status"></div>
+              <div class="setrow">
+                <label class="setrow__label" for="set-ai-provider">Provider</label>
+                <select id="set-ai-provider" class="select"></select>
+              </div>
+              <!-- Atlas AI: hosted credits. Shown in place of the model, key and base URL rows when the provider is Atlas AI. -->
+              <div class="setrow setrow--block aiplan" id="set-atlas-ai" hidden>
+                <div class="aiplan__head">
+                  <div class="stack">
+                    <span class="aiplan__bal num" id="set-atlas-balance" aria-live="polite">Checking your credits</span>
+                    <span class="t3 sm" id="set-atlas-sub">Built for flipping. Pay once per pack, no account, no key to set up.</span>
+                  </div>
+                  <span class="grow"></span>
+                  <span class="t3 sm mono" id="set-atlas-keyhint"></span>
+                </div>
+                <div class="aiplan__msg" id="set-atlas-msg" role="status" hidden></div>
+                <div class="aiplan__buy" id="set-atlas-buy" hidden>
+                  <div class="aipitch" id="set-atlas-pitch" hidden></div>
+                  <!-- Each pack is its own buy button: one click opens checkout for that pack. -->
+                  <div id="set-atlas-packs"></div>
+                  <p class="t2 sm" id="set-atlas-costs"></p>
+                  <p class="t3 sm" id="set-atlas-get-note">One click opens secure checkout in a new tab.</p>
+                  <!-- Kept, hidden, for a browser still holding the previous app.js for one load. -->
+                  <button id="set-atlas-get" type="button" hidden></button>
+                </div>
+                <div class="rowx wrap" id="set-atlas-trial-row" hidden>
+                  <button id="set-atlas-trial" class="btn" type="button">Try it</button>
+                  <span class="t3 sm" id="set-atlas-trial-note"></span>
+                </div>
+                <details class="aiplan__paste" id="set-atlas-paste">
+                  <summary>Bought on the website? Paste your key</summary>
+                  <div class="stack gap-6">
+                    <label class="sr-only" for="set-atlas-key">Atlas AI key</label>
+                    <div class="inputgroup">
+                      <input id="set-atlas-key" class="input mono" type="password" autocomplete="off" spellcheck="false" placeholder="atl_ai_..." />
+                      <button id="set-atlas-key-save" class="btn btn--primary" type="button">Add</button>
+                    </div>
+                    <div class="aipaste__msg" id="set-atlas-key-msg" role="alert"></div>
+                    <span class="t3 xs">Stored on your server. Never sent back to the browser.</span>
+                  </div>
+                </details>
+                <p class="t3 sm">Using your own key stays free. Pick another provider above to bring your own.</p>
+              </div>
+              <div class="setrow" data-byok>
+                <label class="setrow__label" for="set-ai-model">Model</label>
+                <div class="stack gap-6">
+                  <input id="set-ai-model" class="input" list="set-ai-model-list" placeholder="anthropic/claude-sonnet-5.5" autocomplete="off" spellcheck="false" />
+                  <datalist id="set-ai-model-list"></datalist>
+                  <span class="t3 xs" id="set-ai-model-note"></span>
+                </div>
+              </div>
+              <div class="setrow" data-byok>
+                <label class="setrow__label" for="set-ai-key">API key<small>Stored on your server. Never sent back to the browser.</small></label>
+                <div class="inputgroup">
+                  <input id="set-ai-key" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" />
+                  <button id="set-ai-key-toggle" class="btn" type="button" aria-pressed="false">Show</button>
+                </div>
+              </div>
+              <div class="setrow" data-byok>
+                <label class="setrow__label" for="set-ai-base">Base URL<small>Leave empty to use the provider default. For Ollama use http://localhost:11434/v1.</small></label>
+                <input id="set-ai-base" class="input" placeholder="Provider default" autocomplete="off" spellcheck="false" />
+              </div>
+              <div class="setrow">
+                <span class="setrow__label">Photo Verification<small>Grades listing photos A to F in one call.</small></span>
+                <div class="stack gap-6">
+                  <div class="rowx"><button id="set-ai-test" class="btn" type="button"><i data-icon="check"></i>Test connection</button><span class="t3 sm" id="set-ai-test-out" role="status"></span></div>
+                </div>
+              </div>
+              <div class="setsec__foot"><button class="btn btn--primary" type="button" data-act="save-ai">Save AI model</button></div>
+
+              <!-- Automatic photo checks: saved as soon as they change. -->
+              <h2 class="h2 setsec__sub" id="set-auto-head">Automatic photo checks</h2>
+              <div class="aiplan__msg aiplan__msg--warn" id="set-auto-paused" role="status" hidden></div>
+              <div class="setrow">
+                <span class="setrow__label" id="set-auto-label">Check photos automatically<small>Runs the photo check on each new deal that passes your snipe's filters, a few seconds after it arrives. Costs the same as pressing Verify photo: 1 Atlas AI credit per check, or one call on your own key. Each snipe can turn it on or off for itself.</small></span>
+                <div class="setrow__ctl"><button id="set-auto-check" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="set-auto-label"></button><span class="sm t2" id="set-auto-state">Off</span></div>
+              </div>
+              <div class="setrow">
+                <label class="setrow__label" for="set-auto-cap">Daily limit<small id="set-auto-used">Checks stop for the day when it is reached, so credits cannot run away.</small></label>
+                <div class="setrow__ctl"><input id="set-auto-cap" class="input input--num" type="number" inputmode="numeric" min="1" max="1000" step="1" value="50" /><span class="sm t2" id="set-auto-today">0 used today</span></div>
+              </div>
+              <div class="setrow">
+                <span class="setrow__label" id="set-auto-all-label">Check everything<small>Also check deals priced over your max. Off: those are skipped to save credits.</small></span>
+                <div class="setrow__ctl"><button id="set-auto-all" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="set-auto-all-label"></button><span class="sm t2" id="set-auto-all-state">Skip deals over your max</span></div>
+              </div>
+            </section>
+
+            <!-- Marketplaces -->
+            <section class="setsec" data-sec="markets" hidden>
+              <h2 class="h1">Marketplaces</h2><button id="setup-again" class="btn" type="button">Run setup again</button>
+              <div class="setrow">
+                <label class="setrow__label" for="set-country">Country<small>Decides which marketplaces you see.</small></label>
+                <select id="set-country" class="select select--auto"></select>
+              </div>
+              <div class="setrow">
+                <label class="setrow__label" for="set-area">City or ZIP code<small>New snipes on local marketplaces search around here. You can change it for each snipe.</small></label>
+                <input id="set-area" class="input" maxlength="80" autocomplete="off" placeholder="Phoenix, AZ or 85004" />
+              </div>
+              <div class="setrow">
+                <span class="setrow__label">New snipes start on<small id="set-sites-note"></small></span>
+                <div id="set-sites" class="mtiles" role="group" aria-label="Default marketplaces"></div>
+              </div>
+              <div class="setrow">
+                <label class="setrow__label" for="set-currency">Show prices in<small id="set-currency-note">Each listing in the currency it is listed in.</small></label>
+                <select id="set-currency" class="select select--auto">
+                  <option value="">Each listing's own currency</option>
+                </select>
+              </div>
+              <div class="setrow" id="set-ebay-row" data-comps hidden>
+                <label class="setrow__label" for="set-ebay-site">eBay prices from<small id="set-ebay-note">Sold prices come from the eBay site of each listing's country, in its currency.</small></label>
+                <select id="set-ebay-site" class="select select--auto">
+                  <option value="">The listing's country</option>
+                </select>
+              </div>
+              <div class="setsec__foot"><button class="btn btn--primary" type="button" data-act="save-markets">Save marketplaces</button></div>
+            </section>
+
+            <!-- Scanning -->
+            <section class="setsec" data-sec="scanning" hidden>
+              <h2 class="h1">Scanning</h2>
+              <div class="setrow">
+                <label class="setrow__label" for="set-default-poll">Default scan speed<small id="set-default-poll-note">New snipes start at this speed.</small></label>
+                <select id="set-default-poll" class="select select--auto"></select>
+              </div>
+              <div class="setrow">
+                <label class="setrow__label" for="set-proxies">Proxies<small>Optional, and your own. A proxy helps when a marketplace starts blocking your scans. One per line, like http://user:pass@host:port. Replace the whole list to edit it, or clear it to remove them. Each snipe without an account uses one saved address on supported sites.</small></label>
+                <div class="stack gap-6">
+                  <textarea id="set-proxies" class="textarea mono" rows="4" spellcheck="false" placeholder="http://user:pass@host:port"></textarea>
+                  <span class="t3 xs" id="set-proxies-note"></span>
+                </div>
+              </div>
+              <div class="setrow">
+                <span class="setrow__label">Sleep schedule<small>Snipes pause outside these hours.</small></span>
+                <div class="stack gap-10">
+                  <div class="rowx"><button id="set-hours-on" class="switch" type="button" role="switch" aria-checked="false" aria-label="Use a sleep schedule"></button><span class="sm t2" id="set-hours-state">Scanning around the clock</span></div>
+                  <div class="fieldrow">
+                    <label class="field"><span class="label">Awake from</span><select id="set-hours-start" class="select"></select></label>
+                    <label class="field"><span class="label">Sleep at</span><select id="set-hours-end" class="select"></select></label>
+                  </div>
+                  <label class="field"><span class="label">Timezone</span>
+                    <div class="inputgroup"><input id="set-tz" class="input" placeholder="America/Phoenix" spellcheck="false" /><button class="btn" type="button" data-act="detect-tz">Use mine</button></div>
+                  </label>
+                </div>
+              </div>
+              <div class="setsec__foot"><button class="btn btn--primary" type="button" data-act="save-scanning">Save scanning</button></div>
+            </section>
+
+            <!-- Alerts -->
+            <section class="setsec" data-sec="alerts" hidden>
+              <h2 class="h1">Alerts</h2>
+              <div class="setrow">
+                <label class="setrow__label setrow__label--icon" for="set-discord"><span class="rowx"><img class="siteic" src="/static/sites/discord.png" alt="" width="16" height="16" />Discord webhook</span><small>Server settings, Integrations, Webhooks, Copy URL.</small></label>
+                <div class="stack gap-6">
+                  <div class="inputgroup"><input id="set-discord" class="input" placeholder="https://discord.com/api/webhooks/..." spellcheck="false" /><button id="set-discord-test" class="btn" type="button">Send test</button></div>
+                  <span class="t3 xs" id="set-discord-out" role="status"></span>
+                </div>
+              </div>
+              <div class="setrow">
+                <label class="setrow__label setrow__label--icon" for="set-tg-token"><span class="rowx"><img class="siteic" src="/static/sites/telegram.png" alt="" width="16" height="16" />Telegram bot token</span><small>From BotFather.</small></label>
+                <input id="set-tg-token" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="123456:ABC..." />
+              </div>
+              <div class="setrow">
+                <label class="setrow__label" for="set-tg-chat">Telegram chat id<small>Your user id or a group id.</small></label>
+                <input id="set-tg-chat" class="input" spellcheck="false" placeholder="-1001234567890" />
+              </div>
+              <div class="setsec__foot"><button class="btn btn--primary" type="button" data-act="save-alerts">Save alerts</button></div>
+            </section>
+
+            <!-- Starter presets -->
+            <section class="setsec" data-sec="presets" hidden>
+              <h2 class="h1">Starter presets</h2>
+              <div id="starter-presets" class="list list--boxed"></div>
+              <div class="setsec__foot"><span class="t3 sm grow" id="starter-presets-note"></span><button id="btn-load-starters" class="btn btn--primary" type="button">Add selected</button></div>
+            </section>
+
+            <!-- Connector -->
+            <section class="setsec" data-sec="connector" hidden>
+              <h2 class="h1">Connector</h2>
+              <div class="setrow">
+                <span class="setrow__label">AI client</span>
+                <div class="seg seg--wrap" id="set-mcp-client" role="tablist" aria-label="AI client">
+                  <button type="button" data-client="claude_code" aria-selected="true">Claude Code</button>
+                  <button type="button" data-client="cursor" aria-selected="false">Cursor</button>
+                  <button type="button" data-client="opencode" aria-selected="false">OpenCode</button>
+                  <button type="button" data-client="grok" aria-selected="false">Grok</button>
+                  <button type="button" data-client="gemini" aria-selected="false">Gemini</button>
+                </div>
+              </div>
+              <div class="setrow setrow--block">
+                <div class="rowx"><span class="setrow__label grow" id="set-mcp-hint">Paste into .mcp.json in your project.</span><button id="set-mcp-copy" class="btn btn--primary" type="button"><i data-icon="copy"></i>Copy config</button></div>
+                <pre id="set-mcp-json" class="codebox" tabindex="0">Loading</pre>
+                <p class="t3 xs" id="set-mcp-cli"></p>
+              </div>
+              <div class="setrow">
+                <span class="setrow__label">Server address<small>Remote clients connect here with your token.</small></span>
+                <div class="stack gap-6">
+                  <div class="inputgroup"><input id="set-mcp-url" class="input mono" readonly /><button class="btn" type="button" data-act="copy-mcp-url">Copy</button></div>
+                  <div class="rowx"><span class="t3 xs grow" id="set-mcp-token"></span><button class="btn btn--sm" type="button" data-act="rotate-mcp">Replace token</button></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Profit and buying (paid plans only) -->
+            <section class="setsec" data-sec="buying" data-paid hidden>
+              <h2 class="h1">Profit and buying</h2>
+              <div class="setrow">
+                <label class="setrow__label" for="set-fee">Selling fee<small>Percent taken when you resell.</small></label>
+                <div class="inputgroup inputgroup--unit"><input id="set-fee" class="input num" type="number" min="0" max="40" step="0.05" /><span class="unit">%</span></div>
+              </div>
+              <div class="setrow">
+                <label class="setrow__label" for="set-min-profit">Minimum profit<small>Deals below this are flagged.</small></label>
+                <div class="inputgroup inputgroup--unit"><span class="unit">$</span><input id="set-min-profit" class="input num" type="number" min="0" step="1" /></div>
+              </div>
+              <div class="setrow">
+                <span class="setrow__label">Dry run everywhere<small>Turn off only when you are ready to spend real money.</small></span>
+                <button id="set-dry-run" class="switch" type="button" role="switch" aria-checked="true" aria-label="Dry run everywhere"></button>
+              </div>
+              <div class="setrow">
+                <span class="setrow__label">Autobuy undo window<small>Autobuy on a Vinted deal buys straight away. You get this long to press Undo; after that the buy is sent and cannot be taken back. Dry run and spend caps still apply.</small></span>
+                <div class="seg" id="set-autobuy-undo" role="radiogroup" aria-label="Autobuy undo window">
+                  <button type="button" data-ms="0" aria-selected="false">Off</button>
+                  <button type="button" data-ms="500" aria-selected="true">0.5 seconds</button>
+                  <button type="button" data-ms="2000" aria-selected="false">2 seconds</button>
+                </div>
+              </div>
+              <div class="setrow">
+                <span class="setrow__label">Cloud agent<small>Lets the server scan and buy within your caps while you are away.</small></span>
+                <button id="set-cloud-agent" class="switch" type="button" role="switch" aria-checked="false" aria-label="Cloud agent"></button>
+              </div>
+              <div class="setsec__foot"><button class="btn btn--primary" type="button" data-act="save-buying">Save profit and buying</button></div>
+            </section>
+
+            <!-- Account -->
+            <section class="setsec" data-sec="account" hidden>
+              <h2 class="h1">Account</h2>
+              <p class="sr-only" id="set-account-lede">Your Atlas account and plan.</p>
+              <div class="setrow"><span class="setrow__label">Email</span><span class="sm" id="set-account-email"></span></div>
+              <div class="setrow"><span class="setrow__label">Plan</span><span class="sm" id="set-account-plan"></span></div>
+              <div class="setrow"><span class="setrow__label">Snipes</span><span class="sm num" id="set-account-limits"></span></div>
+              <div class="setrow"><span class="setrow__label">Running as</span><span class="sm" id="set-account-mode"></span></div>
+              <div class="setrow"><span class="setrow__label">Version</span><span class="sm num" id="set-account-version"></span></div>
+              <div class="setrow" id="set-account-export-row">
+                <span class="setrow__label">Your data<small>Your snipes, deals and settings in one file.</small></span>
+                <a class="btn" id="set-account-export" href="/api/me/export" download="atlas-data.json">Download my data</a>
+              </div>
+              <div class="setrow" id="set-account-help-row">
+                <span class="setrow__label">Help<small>Setup help and step-by-step guides. Paste your Logs there when something breaks.</small></span>
+                <a class="btn" id="set-account-discord" data-discord target="_blank" rel="noopener noreferrer">Join the Discord for help</a>
+              </div>
+              <div class="setrow" id="set-account-source-row" hidden>
+                <span class="setrow__label">Source code<small>Get the source for this installation.</small></span>
+                <a class="btn" id="set-account-source" target="_blank" rel="noopener noreferrer">View source</a>
+              </div>
+              <div class="setsec__foot">
+                <button class="linkbtn sm grow" type="button" data-act="upgrade" data-free-only>See what Atlas Cloud adds</button>
+                <button class="btn" type="button" data-act="logout" id="set-logout">Sign out</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ------------------------------------------------------ RIGHT: ASSISTANT -->
+  <aside id="ax-chat-drawer" class="drawer" aria-label="Assistant" hidden>
+    <div class="sheet-handle" data-act="drawer-close" aria-hidden="true"><span></span></div>
+    <div class="drawer__head">
+      <span class="h3">Atlas</span>
+      <span class="grow"></span>
+      <button id="ax-new-chat" class="iconbtn" type="button" title="New chat" aria-label="New chat"><i data-icon="edit"></i></button>
+      <button id="ax-drawer-expand" class="iconbtn hide-mobile" type="button" title="Open the full chat" aria-label="Open the full chat"><i data-icon="panel"></i></button>
+      <button id="ax-drawer-close" class="iconbtn" type="button" title="Close" aria-label="Close the assistant"><i data-icon="x"></i></button>
+    </div>
+    <div class="chat-slot" id="ax-chat-slot-drawer">
+      <div id="ax-agent-chat" class="chat">
+        <div class="chat__bar">
+          <label class="sr-only" for="ax-model-picker">Model</label>
+          <select id="ax-model-picker" class="select select--sm select--ghost" title="Model for this chat"></select>
+          <button id="ax-ai-credits" class="tag tag--btn num" type="button" data-act="atlas-ai-refill" hidden></button>
+          <span class="grow"></span>
+          <button id="ax-mcp-pill" class="tag tag--btn" type="button" data-act="open-settings" data-sec="connector" title="Use Atlas from your own AI client"><span>MCP</span></button>
+        </div>
+        <div class="chat__notice" id="ax-ai-notice" hidden></div>
+        <div class="chat__scroll" id="ax-transcript">
+          <div class="chat__inner" id="ax-transcript-inner"></div>
+        </div>
+        <div class="chat__drop" id="ax-drop" hidden aria-hidden="true"><span><i data-icon="image" data-size="20"></i>Drop pictures to add them to your message</span></div>
+        <div class="chat__dock">
+          <div class="chat__float">
+            <button type="button" class="iconbtn iconbtn--float" id="ax-scroll-down" hidden aria-label="Scroll to the newest message"><i data-icon="chev-d"></i></button>
+          </div>
+          <div id="ax-attach" class="attach" hidden></div>
+          <div id="ax-suggest" class="suggest"></div>
+          <form class="composer composer--chat" id="ax-composer-form" autocomplete="off">
+            <div id="ax-pics" class="pics" role="list" aria-label="Pictures to send" hidden></div>
+            <p id="ax-pics-note" class="pics__note" role="status" aria-live="polite" hidden></p>
+            <label class="sr-only" for="ax-composer-input">Message</label>
+            <textarea id="ax-composer-input" rows="1" placeholder="Ask Atlas, paste a picture, or type / for commands" aria-controls="ax-slash" aria-autocomplete="list"></textarea>
+            <div id="ax-slash" class="slashmenu" role="listbox" aria-label="Commands" hidden></div>
+            <div class="composer__bar">
+              <button type="button" class="chip cbtn" id="ax-pic-add" data-act="pic-add" title="Add pictures (or paste or drop them)"><i data-icon="image" data-size="14"></i>Picture</button>
+              <button type="button" class="chip cbtn" data-act="slash-open" title="See every command"><i data-icon="slash" data-size="14"></i>Commands</button>
+              <input type="file" id="ax-pic-input" class="sr-only" accept="image/*" multiple tabindex="-1" aria-hidden="true" />
+              <span class="grow"></span>
+              <span class="t3 xs num" id="ax-cost" hidden></span>
+              <span class="t3 xs" id="ax-status-text" hidden>Working</span>
+              <button type="submit" class="send" id="ax-composer-send" data-mode="send" aria-label="Send"><i data-icon="up"></i></button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ------------------------------------------------- RIGHT: ARTIFACT PANE -->
+  <div id="ax-sheet-backdrop" class="scrim" hidden></div>
+  <aside id="ax-pane" class="artpane" aria-label="Artifact" data-open="false" data-snap="60" hidden>
+    <div id="ax-pane-resizer" class="artpane__resizer" role="separator" aria-orientation="vertical" aria-label="Resize the artifact pane" tabindex="0"></div>
+    <div id="ax-sheet-handle" class="sheet-handle" title="Drag or tap to resize" aria-label="Resize"><span></span></div>
+    <div class="artpane__head">
+      <span class="artpane__kind" id="ax-pane-kind"></span>
+      <span class="h3 clip grow" id="ax-pane-title">Nothing open</span>
+      <span id="ax-pane-updated" class="tag" hidden>Updated</span>
+      <a id="ax-pane-link" class="iconbtn" href="#" target="_blank" rel="noopener noreferrer" title="Open the original listing" aria-label="Open the original listing" hidden><i data-icon="ext"></i></a>
+      <button id="ax-pane-snap" class="iconbtn show-mobile" type="button" title="Taller or shorter" aria-label="Taller or shorter"><i data-icon="chev-ud"></i></button>
+      <button id="ax-pane-expand" class="iconbtn hide-mobile" type="button" title="Widen" aria-label="Widen" aria-pressed="false"><i data-icon="chev-l"></i></button>
+      <button id="ax-pane-close" class="iconbtn" type="button" title="Close" aria-label="Close"><i data-icon="x"></i></button>
+    </div>
+    <div class="artpane__tabs" id="ax-pane-tabs" role="tablist" aria-label="Open artifacts"></div>
+    <div id="ax-pane-body" class="artpane__body"></div>
+    <div id="ax-pane-foot" class="artpane__foot" hidden></div>
+  </aside>
+</div>
+
+<!-- ----------------------------------------------------------------- AUTH GATE -->
+<div id="auth-gate" class="auth-gate" hidden>
+  <div class="auth-card">
+    <span class="brand-mark brand-mark--lg" aria-hidden="true"><i data-icon="radar" data-size="20"></i></span>
+    <h1 class="h1" id="auth-title">Sign in to Atlas</h1>
+    <p class="t2 sm" id="auth-sub">Your snipes, deals and assistant in one place.</p>
+    <form id="auth-form" class="stack gap-12" autocomplete="on">
+      <label class="field"><span class="label">Email</span>
+        <input id="auth-email" class="input input--lg" type="email" name="email" required autocomplete="email" placeholder="you@example.com" /></label>
+      <label class="field"><span class="label">Password</span>
+        <input id="auth-password" class="input input--lg" type="password" name="password" required autocomplete="current-password" minlength="8" placeholder="At least 8 characters" /></label>
+      <button class="btn btn--primary btn--lg btn--block" id="auth-submit" type="submit">Sign in</button>
+      <button class="btn btn--quiet btn--block" id="auth-switch" type="button">New here? Create an account</button>
+    </form>
+    <p class="auth-note t3 xs" id="auth-note" role="status"></p>
+  </div>
+</div>
+
+<!-- ------------------------------------------------------------------- MODAL -->
+<div id="modal-root" class="modal-root" hidden>
+  <div class="scrim" data-close="1"></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal__head">
+      <h2 id="modal-title" class="h2 clip">Title</h2>
+      <button class="iconbtn" data-close="1" type="button" aria-label="Close"><i data-icon="x"></i></button>
+    </div>
+    <div class="modal__body" id="modal-body"></div>
+    <div class="modal__foot" id="modal-foot"></div>
+  </div>
+</div>
+
+<!-- ---------------------------------------------------------------- LIGHTBOX -->
+<div id="ax-lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Listing photo" hidden>
+  <div class="lightbox__bar">
+    <span class="clip grow sm" id="ax-lightbox-title"></span>
+    <a class="btn btn--sm" id="ax-lightbox-link" href="#" target="_blank" rel="noopener noreferrer"><i data-icon="ext" data-size="14"></i>Open listing</a>
+    <button class="iconbtn" type="button" data-act="lightbox-close" aria-label="Close"><i data-icon="x"></i></button>
+  </div>
+  <div class="lightbox__stage" data-act="lightbox-close">
+    <img id="ax-lightbox-img" alt="" referrerpolicy="no-referrer" title="Click to zoom" />
+    <button class="gal-nav gal-nav--prev" type="button" data-gal="-1" aria-label="Previous photo" hidden><i data-icon="chev-l"></i></button>
+    <button class="gal-nav gal-nav--next" type="button" data-gal="1" aria-label="Next photo" hidden><i data-icon="chev-r"></i></button>
+    <span class="gal-count" id="ax-lightbox-count" hidden></span>
+  </div>
+  <p class="lightbox__hint">Click to zoom. Esc closes.</p>
+</div>
+
+<div id="toast-root" class="toast-root" aria-live="assertive"></div>
+
+<script src="/static/app.js" defer></script>
+<script src="/static/agent_ui.js" defer></script>
+<script src="/static/logs.js" defer></script>
+</body>
+</html>

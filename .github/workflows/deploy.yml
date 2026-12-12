@@ -1,0 +1,142 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Updates a running copy of Atlas on a Linux server you reach over SSH
+# (an exe.dev VM, a VPS, a box at home): pulls the Docker image, restarts,
+# waits for the health check, and puts the previous version back if it fails.
+#
+# Repository secrets (Settings > Secrets and variables > Actions):
+#   DEPLOY_HOST         server name or address, for example my-vm.exe.xyz
+#   DEPLOY_USER         SSH user, for example exedev
+#   DEPLOY_SSH_KEY      private key that may log in (the whole file)
+#   DEPLOY_PORT         optional, default 22
+#   DEPLOY_PATH         optional, folder on the server, default "atlas" in the home folder
+#   DEPLOY_KNOWN_HOSTS  optional, the server's known_hosts line(s); pins its identity
+#
+# Without DEPLOY_HOST, DEPLOY_USER and DEPLOY_SSH_KEY the job says so and ends green.
+# Setup guide: docs/DEPLOY.md
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to deploy: a version like 1.2.3, or latest"
+        required: true
+        default: latest
+        type: string
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Update the server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+    steps:
+      - name: Is a server set up?
+        id: cfg
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          missing=""
+          [ -n "$DEPLOY_HOST" ] || missing="$missing DEPLOY_HOST"
+          [ -n "$DEPLOY_USER" ] || missing="$missing DEPLOY_USER"
+          [ -n "$DEPLOY_SSH_KEY" ] || missing="$missing DEPLOY_SSH_KEY"
+          if [ -n "$missing" ]; then
+            echo "::notice title=Deploy skipped::No server is set up. Missing repository secrets:$missing. See docs/DEPLOY.md."
+            echo "### Deploy skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "Missing repository secrets:\`$missing\`. Nothing was changed anywhere. See \`docs/DEPLOY.md\`." >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! printf '%s' "$TAG" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$'; then
+            echo "::error::'$TAG' is not a valid image tag"; exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.cfg.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+
+      - name: Set up SSH
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          port="${DEPLOY_PORT:-22}"
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            strict=yes
+          else
+            echo "::notice::DEPLOY_KNOWN_HOSTS is not set, so the server's identity is accepted as seen on this run. Add it to pin the server (docs/DEPLOY.md)."
+            strict=accept-new
+          fi
+          {
+            echo "Host deploy-target"
+            echo "  HostName $DEPLOY_HOST"
+            echo "  User $DEPLOY_USER"
+            echo "  Port $port"
+            echo "  IdentityFile ~/.ssh/deploy_key"
+            echo "  IdentitiesOnly yes"
+            echo "  BatchMode yes"
+            echo "  StrictHostKeyChecking $strict"
+            echo "  ConnectTimeout 20"
+            echo "  ServerAliveInterval 15"
+          } > ~/.ssh/config
+          ssh deploy-target 'echo "Connected to $(hostname)"; docker --version; docker compose version'
+
+      - name: Send the compose file and the update script
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          path="${DEPLOY_PATH:-atlas}"
+          ssh deploy-target "mkdir -p '$path'"
+          scp -q docker-compose.yml scripts/deploy_remote.sh "deploy-target:$path/"
+
+      - name: Update, health check, roll back on failure
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          path="${DEPLOY_PATH:-atlas}"
+          # The job's own short-lived token lets the server pull the image even while
+          # the package is private. It stops working when this job ends.
+          printf '%s' "$REGISTRY_TOKEN" | ssh deploy-target "docker login ghcr.io -u '$REGISTRY_USER' --password-stdin >/dev/null"
+          status=0
+          ssh deploy-target "cd '$path' && ATLAS_IMAGE='$IMAGE' ATLAS_IMAGE_TAG='$TAG' bash deploy_remote.sh" || status=$?
+          ssh deploy-target "docker logout ghcr.io >/dev/null" || true
+          if [ "$status" -eq 0 ]; then
+            echo "### Deployed \`$IMAGE:$TAG\`" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Deploy failed; the previous version was put back" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$status"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

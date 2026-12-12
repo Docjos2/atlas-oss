@@ -1,0 +1,78 @@
+// ============================================================================
+// Atlas Vinted — OpenCode MCP configuration TEMPLATE
+// ----------------------------------------------------------------------------
+// This is a TEMPLATE, not strict JSON (the `//` lines are documentation).
+// Render a real, validated opencode.json with:
+//
+//   python vinted_platform/opencode_kit/generate_config.py \
+//     --url  https://vinted-mcp.example.com/ \
+//     --token vp_mcp_<your-token> \
+//     --out  opencode.json
+//
+// Or, for a local (stdio) agent that spawns atlas_mcp.py directly:
+//
+//   python vinted_platform/opencode_kit/generate_config.py --mode stdio --out opencode.json
+//
+// HOW THE REMOTE CONNECTION WORKS
+// ----------------------------------------------------------------------------
+// 1. Your Atlas deployment runs the MCP server over Streamable HTTP:
+//      .venv/bin/python vinted_platform/mcp_server.py \
+//          --transport http --host 0.0.0.0 --port 8781
+//    (put it behind HTTPS / a reverse proxy for anything off-localhost)
+// 2. OpenCode opens ONE long-lived Streamable HTTP session to the MCP endpoint
+//    and sends your per-user token on every request:
+//      Authorization: Bearer vp_mcp_...
+//    The endpoint is the server root ("/"). `?token=vp_mcp_...` also works for
+//    clients that cannot set headers, but prefer the Authorization header.
+// 3. The server resolves the token to YOUR user id and scopes every tool call
+//    (watchlists, deals, accounts, spend, holds) to that user. One URL, many
+//    users, no cross-talk. Rotate the token from the dashboard if it leaks.
+// 4. Your token is `users.mcp_token` in the Atlas DB. In hosted mode it is
+//    REQUIRED (401 invalid_or_missing_mcp_token without it). In selfhost mode
+//    an empty token falls back to the local self-host user (zero friction).
+//
+// WHAT THE AGENT GETS
+// ----------------------------------------------------------------------------
+// 20 tools, all JSON-in/JSON-out:
+//   watchlists : vinted_watchlist_list / add / update / delete
+//   monitor    : vinted_scan_now, vinted_deals_list, vinted_deal_detail,
+//                vinted_dismiss_deal, vinted_item_info, vinted_evaluate_deal
+//   safety     : vinted_accounts_list, vinted_account_health,
+//                vinted_spend_status, vinted_locks_list, vinted_set_dry_run,
+//                vinted_ai_settings, vinted_set_active_hours
+//   execution  : (Atlas Cloud only - omitted in OSS)
+// ============================================================================
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // The model your agent runs on. Use an OpenRouter / provider model id.
+  "model": "openrouter/deepseek/deepseek-chat",
+
+  // Load the Vinted review loop as standing instructions for every session.
+  "instructions": ["{{PROMPT_PATH}}"],
+
+  // ---- MCP server: remote Streamable HTTP with per-user Bearer auth ---------
+  "mcp": {
+    "vinted": {
+      "type": "remote",
+      "url": "{{MCP_URL}}",
+      "enabled": true,
+      "headers": {
+        "Authorization": "Bearer {{MCP_TOKEN}}"
+      }
+    }
+  },
+
+  // ---- The autonomous deal-review agent ------------------------------------
+  "agent": {
+    "vinted-sniper": {
+      "description": "Reviews new Vinted deals, verifies them live, and buys or dismisses within your caps",
+      "mode": "primary",
+      "model": "openrouter/deepseek/deepseek-chat",
+      "prompt": "{{PROMPT_PATH}}",
+      "tools": {
+        "vinted_*": true
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "name": "Atlas: deal radar",
+  "short_name": "Atlas",
+  "description": "Snipe underpriced listings on 7 marketplaces, check photos with your own AI, and work it all from one chat.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "background_color": "#0d0b14",
+  "theme_color": "#0d0b14",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": [
+    "shopping",
+    "productivity",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Deals",
+      "short_name": "Deals",
+      "url": "/#deals"
+    },
+    {
+      "name": "Watchlists",
+      "short_name": "Watchlists",
+      "url": "/#watchlists"
+    },
+    {
+      "name": "Chat",
+      "short_name": "Chat",
+      "url": "/#agent"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or setup help
+    url: https://discord.gg/hNpESD4Pyn
+    about: The Atlas Discord is the quickest place for questions. Paste your Logs page and someone will look.
+  - name: Security problem
+    url: https://github.com/ethanashi/atlas-oss/security/advisories/new
+    about: Please report security problems privately, never in a public issue.
+  - name: Run Atlas on a server
+    url: https://github.com/ethanashi/atlas-oss/blob/main/docs/DEPLOY.md
+    about: Step by step for exe.dev and any Linux server.

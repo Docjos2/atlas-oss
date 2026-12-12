@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in Atlas does not work the way it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Two things make a bug quick to fix: what you did, and your **Logs** page.
+
+        **Do not paste API keys, passwords, cookies or proxy addresses.** The Logs button below removes them for you, but look the text over before you post.
+        Found a security problem? Do not open an issue: see [SECURITY.md](https://github.com/ethanashi/atlas-oss/blob/main/SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead.
+      placeholder: "I created a snipe for 'iPhone 15 Pro' on OfferUp with a max of 500 USD, pressed Scan now, and ..."
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        In Atlas open **Logs**, press **Copy for Discord**, and paste the result here. It works for GitHub too.
+        Keys, passwords, proxies, cookies, emails and phone numbers are removed before the text is copied.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: marketplace
+    attributes:
+      label: Marketplace
+      multiple: true
+      options:
+        - Facebook Marketplace
+        - Vinted
+        - Wallapop
+        - Craigslist
+        - OfferUp
+        - Mercari
+        - Kijiji
+        - Not about one marketplace
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run Atlas?
+      options:
+        - Atlas.exe (Windows download)
+        - run.bat (Windows, from source)
+        - run.sh (macOS)
+        - run.sh (Linux)
+        - Docker
+        - Packaged app (macOS or Linux download)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Atlas version
+      description: The Logs text includes it. Otherwise it is the release you downloaded, or the output of `git rev-parse --short HEAD`.
+      placeholder: "3.0.0"
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: Screenshots help. Hide anything personal first.

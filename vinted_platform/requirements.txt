@@ -1,0 +1,26 @@
+# Atlas Vinted — runtime dependencies (pinned)
+# Python 3.12+ (developed on 3.13; 3.15 also verified)
+
+# HTTP fingerprinting client used by monitor / buyer / accounts
+impit==0.15.4
+
+# Remote MCP server (Streamable HTTP) — powers the /mcp endpoint
+fastmcp==4.2.7
+
+# ASGI web framework for the PWA + REST API
+starlette==1.10.0
+
+# Multipart form parsing for Starlette request.form() on POST /api/media
+python-multipart==0.0.34
+
+# ASGI server
+uvicorn==0.55.0
+
+# Validation models used by the MCP tool surface
+pydantic==2.14.4
+
+# Cookie / secret at-rest encryption helpers
+cryptography==51.0.1
+
+# Async HTTP for health checks, Discord webhooks and BYOK LLM calls
+aiohttp==3.14.5

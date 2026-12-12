@@ -1,0 +1,331 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* SPDX-FileCopyrightText: 2026 Atlas contributors */
+/* ==========================================================================
+   Atlas free app: the assistant (side bar + Chat tab), artifacts and sheets.
+   Things the assistant makes open in one right-hand pane on desktop and in a
+   pull-up sheet on phones. Uses only tokens from styles.css.
+   Round 3: no divider lines. Areas are told apart by space and a step in
+   surface tone; the only lines left are text-field edges and focus rings.
+   Type scale: 12, 13, 14, 16, 20, 28. Weights: 400, 600, 700.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- right column */
+.drawer, .artpane { grid-area: side; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); position: relative; }
+.drawer__head { height: var(--bar-h); flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 16px; }
+.chat-slot { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.sheet-handle { display: none; }
+
+/* ---------------------------------------------------------------- chat */
+.chat { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.chat__bar { height: 44px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.chat__bar .select--sm { max-width: 220px; }
+#ax-mcp-pill.is-off { color: var(--text-3); }
+.chat__notice { flex: none; display: flex; align-items: flex-start; gap: 10px; margin: 4px 12px 0; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--raise); font-size: var(--fs-12); color: var(--text-2); }
+.chat__notice b { color: var(--text); font-weight: 600; }
+.chat__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 20px 16px 12px; }
+.chat__inner { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+.chat__dock { flex: none; position: relative; padding: 0 12px 12px; }
+.chat__dock > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+.chat__float { position: absolute; left: 0; right: 0; top: -44px; display: flex; justify-content: center; pointer-events: none; }
+.iconbtn--float { pointer-events: auto; background: var(--raise-2); border-radius: 50%; box-shadow: var(--shadow-pop); }
+.composer--chat { padding: 10px 10px 8px; }
+.composer--chat textarea { padding-bottom: 8px; }
+
+/* the full Chat tab: chat in the centre, artifacts on the right */
+.chatview { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.chatview .chat__bar { padding: 0 var(--pad-x); }
+.chatview .chat__scroll { padding: 28px var(--pad-x) 16px; }
+.chatview .chat__dock { padding: 0 var(--pad-x) 16px; }
+.chatview .chat__notice { margin: 4px auto 0; max-width: 760px; width: calc(100% - 2 * var(--pad-x)); }
+
+/* empty chat */
+.chatempty { display: flex; flex-direction: column; gap: 14px; padding: 32px 20px 24px; border-radius: var(--r-big); }
+.chatempty h2 { font-size: var(--fs-20); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.chatempty p { color: var(--text-2); font-size: var(--fs-13); max-width: 52ch; }
+.drawer .chatempty { padding: 24px 14px 16px; }
+.drawer .chatempty h2 { font-size: var(--fs-16); }
+.suggest { display: flex; flex-wrap: wrap; gap: 6px; }
+.suggest:empty { display: none; }
+.suggest .chip { height: auto; min-height: 30px; padding: 6px 10px; white-space: normal; text-align: left; line-height: 1.35; }
+.chat__dock .suggest { margin-bottom: 8px; }
+.chatempty .suggest { margin-top: 4px; }
+
+/* messages: one voice, "Atlas" */
+.msg { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.msg--me { align-items: flex-end; }
+.bubble { display: inline-block; max-width: min(60ch, 92%); padding: 9px 14px; border-radius: 14px; background: var(--raise-2); font-size: var(--fs-14); line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.msg__who { font-weight: 600; font-size: var(--fs-13); }
+.msg__body { font-size: var(--fs-14); line-height: 1.6; color: var(--text); overflow-wrap: anywhere; min-width: 0; }
+.msg__body p + p, .msg__body p + ul, .msg__body ul + p { margin-top: 8px; }
+.msg__body ul { padding-left: 18px; list-style: disc; }
+.msg__body li + li { margin-top: 4px; }
+.msg__body code { padding: 1px 5px; border-radius: 4px; background: var(--raise-2); font-size: var(--fs-12); }
+.msg__body strong { font-weight: 600; }
+.msg__body:empty { display: none; }
+.msg__acts { display: flex; gap: 2px; }
+.msg__note { font-size: var(--fs-12); color: var(--text-2); }
+
+/* showing the work: plain-words steps while it runs, folded once the answer lands */
+.trace { border-radius: var(--r-ctl); background: var(--raise); overflow: hidden; }
+.trace__head { display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; padding: 0 10px; border: 0; background: transparent; color: var(--text-2); font-size: var(--fs-12); font-weight: 400; text-align: left; }
+.trace__head:hover { color: var(--text); }
+.trace__head .ic:last-child { margin-left: auto; transition: transform 0.15s; }
+.trace[aria-expanded="true"] .trace__head .ic:last-child { transform: rotate(90deg); }
+.trace__steps { display: none; padding: 0 0 6px; }
+.trace[aria-expanded="true"] .trace__steps { display: block; }
+.trace[data-state="error"] .trace__label { color: var(--bad); }
+.step__row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 28px; padding: 2px 10px; color: var(--text-2); font-size: var(--fs-12); }
+.step__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step__row time { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.step[data-status="ok"] .step__icon { color: var(--text-3); }
+.step[data-status="error"] .step__icon, .step[data-status="error"] .step__text { color: var(--bad); }
+.step__reason { padding: 4px 10px 4px 34px; color: var(--text-3); font-size: var(--fs-12); }
+.mini-spin { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 2px solid var(--line-2); border-top-color: var(--text); animation: spin 0.8s linear infinite; }
+
+/* attached context (Ask Atlas on a deal) */
+.attach { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 8px 8px 8px 10px; border-radius: var(--r-card); background: var(--raise); }
+.attach .thumb { width: 36px; height: 36px; border-radius: 8px; }
+.attach__text { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.3; }
+.attach__text b { font-weight: 600; font-size: var(--fs-13); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attach__text span { color: var(--text-3); font-size: var(--fs-12); }
+
+/* slash command menu */
+/* The "/" menu: every command of this build. Rows are one height, three aligned columns
+   (command, what it does with an example under it, what it costs), each on a soft surface. */
+.slashmenu { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 5; max-height: min(420px, 52vh); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: var(--r-card); background: var(--panel); box-shadow: var(--shadow-pop); }
+.slashmenu__group { padding: 8px 10px 2px; color: var(--text-3); font-size: var(--fs-12); font-weight: 600; }
+.slashmenu__group:first-child { padding-top: 2px; }
+.slashmenu button { display: grid; grid-template-columns: 124px minmax(0, 1fr) 84px; column-gap: 12px; align-items: center; width: 100%; height: 52px; flex: none; padding: 0 12px; border: 0; border-radius: var(--r-ctl); background: var(--raise); color: var(--text); text-align: left; font-size: var(--fs-13); }
+.slashmenu button:hover, .slashmenu button.is-active { background: var(--select); }
+.slashmenu__name { font-family: var(--mono); font-size: var(--fs-13); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slashmenu__what { min-width: 0; display: flex; flex-direction: column; gap: 2px; line-height: 1.3; }
+.slashmenu__what span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slashmenu__desc { color: var(--text-2); font-size: var(--fs-13); }
+.slashmenu__eg { color: var(--text-3); font-size: var(--fs-12); font-family: var(--mono); }
+.slashmenu__cost { justify-self: end; color: var(--text-3); font-size: var(--fs-12); white-space: nowrap; }
+.slashmenu__cost.is-ai { color: var(--text); font-weight: 600; }
+.slashmenu__hint { display: flex; flex-direction: column; gap: 3px; padding: 8px 12px; border-radius: var(--r-ctl); background: var(--raise); font-size: var(--fs-13); line-height: 1.4; }
+.slashmenu__hint code { font-family: var(--mono); font-size: var(--fs-12); }
+.slashmenu__hint span { color: var(--text-3); font-size: var(--fs-12); }
+.slashmenu__empty { padding: 10px 12px; color: var(--text-2); font-size: var(--fs-13); }
+
+/* ---------------------------------------------------------------- artifact cards in chat */
+.art { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 460px; padding: 10px 12px 10px 10px; border: 0; border-radius: var(--r-card); background: var(--raise); color: var(--text); text-align: left; }
+.art:hover { background: var(--raise-2); }
+.art[aria-expanded="true"] { background: var(--select); }
+.art__glyph { display: grid; place-items: center; width: 40px; height: 40px; flex: none; color: var(--text-2); }
+.art .thumb { width: 40px; height: 40px; border-radius: 8px; }
+.art__text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.art__title { font-weight: 600; font-size: var(--fs-13); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.art__meta { color: var(--text-2); font-size: var(--fs-12); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.art__open { margin-left: auto; color: var(--text-3); display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-12); flex: none; }
+.arts { display: flex; flex-direction: column; gap: 8px; }
+.arts:empty { display: none; }
+
+/* approval (paid plans) */
+.approval { display: flex; flex-direction: column; gap: 10px; max-width: 460px; padding: 12px 14px; border-radius: var(--r-card); background: var(--raise); }
+.approval__q { font-weight: 600; }
+.approval__btns { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------------------------------------------------------------- artifact pane */
+.artpane__resizer { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 4; }
+.artpane__resizer:hover, .artpane__resizer.is-dragging { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.artpane__head { height: var(--bar-h); flex: none; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 16px; min-width: 0; }
+.artpane__kind { color: var(--text-3); font-size: var(--fs-12); flex: none; }
+.artpane__kind:empty { display: none; }
+.artpane__tabs { display: flex; gap: 4px; padding: 0 8px 6px; overflow-x: auto; flex: none; scrollbar-width: none; }
+.artpane__tabs::-webkit-scrollbar { display: none; }
+.artpane__tabs:empty { display: none; }
+.arttab { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 4px 0 8px; flex: none; max-width: 200px; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--text-2); font-size: var(--fs-12); font-weight: 400; white-space: nowrap; }
+.arttab > span { overflow: hidden; text-overflow: ellipsis; }
+.arttab:hover { color: var(--text); background: var(--hover); }
+.arttab[aria-selected="true"] { color: var(--text); background: var(--select); }
+.arttab__x { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; color: var(--text-3); flex: none; }
+.arttab__x:hover { background: var(--hover); color: var(--text); }
+.artpane__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 20px; }
+.artpane__body.ax-flash { animation: flash 0.6s ease; }
+@keyframes flash { from { background: color-mix(in srgb, var(--accent) 10%, transparent); } to { background: transparent; } }
+.artpane__foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--raise); }
+.artpane__foot > .btn { flex: 1 1 auto; min-width: 0; padding: 0 10px; }
+.artpane__foot > .iconbtn { flex: none; background: var(--tone); }
+.artpane__foot > .btn span { overflow: hidden; text-overflow: ellipsis; }
+/* Paid plans: the buy and Open listing share the first row at full size, the other actions wrap below */
+.artpane__foot:has(.btn--autobuy, [data-act="deal-buy"]) { flex-wrap: wrap; }
+.artpane__foot > .btn--autobuy, .artpane__foot:has(.btn--autobuy, [data-act="deal-buy"]) > .btn--open, .artpane__foot > [data-act="deal-buy"] { flex: 1 1 calc(50% - 4px); height: 38px; font-size: var(--fs-14); }
+.artpane__foot > .btn--open.btn--primary { flex: 1.6 1 auto; height: 38px; font-size: var(--fs-14); }
+.ax-shell.is-pane-wide #ax-pane-expand .ic { transform: rotate(180deg); }
+
+/* the snipe editor: a form in the pane; Cancel and Save are one equal pair, pinned at the bottom */
+.artpane__foot--form { flex-wrap: wrap; }
+.artpane__foot--form > .btn { flex: 1 1 0; height: 36px; font-size: var(--fs-14); }
+.artpane__foot--form > .sform__err { flex: 1 1 100%; margin: 0; color: var(--bad); font-size: var(--fs-13); }
+.artpane.is-editor .artpane__body { gap: 24px; padding-top: 4px; }
+/* the title already names it: a lone editor tab would only repeat it */
+.artpane.is-editor .artpane__tabs:has(> .arttab:only-child) { display: none; }
+/* Tablet and small laptop: the editor docks beside the list (no scrim) so the list stays usable. */
+@media (max-width: 1100px) and (min-width: 768px) {
+  .ax-shell.has-side.is-editing { grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--pane-w); grid-template-areas: "rail main side"; }
+  .ax-shell.has-side.is-editing.is-sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr) var(--pane-w); }
+  .ax-shell.has-side.is-editing .artpane { position: relative; top: auto; right: auto; bottom: auto; z-index: auto; width: auto; box-shadow: none; }
+}
+@media (max-width: 900px) and (min-width: 768px) {
+  .ax-shell.has-side.is-editing, .ax-shell.has-side.is-editing.is-sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr) min(var(--pane-w), 52vw); }
+}
+
+/* pane content blocks */
+.art-sec { display: flex; flex-direction: column; gap: 10px; }
+.art-sec__title { display: flex; align-items: center; gap: 8px; font-size: var(--fs-13); font-weight: 600; color: var(--text); }
+.art-sec__title .grow + * { font-weight: 400; }
+.art-title { font-size: var(--fs-16); font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.art-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--text-3); font-size: var(--fs-12); }
+.figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 12px; border-radius: var(--r-ctl); background: var(--raise); }
+.figs--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Under a converted figure (≈): the amount exactly as listed. */
+.figs__orig { display: block; margin-top: 2px; color: var(--text-3); font-size: var(--fs-12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.figs > div > span { display: block; color: var(--text-3); font-size: var(--fs-12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.figs > div > b { display: block; font-size: var(--fs-14); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; font-size: var(--fs-13); margin: 0; }
+.kv > dt { color: var(--text-2); }
+.kv > dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
+.notes { color: var(--text-2); font-size: var(--fs-13); line-height: 1.55; }
+.flags { display: flex; flex-wrap: wrap; gap: 6px; }
+/* the stage strip is the one place a line is the design */
+.stages { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.stages > li { padding-top: 8px; border-top: 2px solid var(--line-2); color: var(--text-3); font-size: var(--fs-12); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stages > li.is-done { border-top-color: var(--text); color: var(--text); }
+.stages > li.is-now { border-image: var(--dawn) 1; border-top-width: 2px; border-top-style: solid; color: var(--text); font-weight: 600; }
+.paneempty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px 4px; color: var(--text-2); }
+.paneempty b { color: var(--text); font-size: var(--fs-14); font-weight: 600; }
+.minilist { display: flex; flex-direction: column; gap: 2px; }
+.minideal { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 56px; padding: 8px 10px; border: 0; border-radius: var(--r-ctl); background: var(--raise); color: var(--text); text-align: left; width: 100%; }
+.minideal:hover { background: var(--raise-2); }
+.minideal__t { min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+.minideal__t b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.minideal__t span { display: flex; align-items: center; gap: 5px; color: var(--text-3); font-size: var(--fs-12); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.minideal__p { font-weight: 600; font-variant-numeric: tabular-nums; }
+.datatable { width: 100%; border-collapse: separate; border-spacing: 0 2px; font-size: var(--fs-12); }
+.datatable th, .datatable td { padding: 8px 6px; text-align: left; }
+.datatable td { background: var(--raise); }
+.datatable th { color: var(--text-3); font-weight: 400; }
+.datatable td.n, .datatable th.n { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* the deal artifact and the photo check reuse the shared core components, flattened */
+.app .artpane .at-deal, .app .sheet .at-deal { display: flex; flex-direction: column; gap: 20px; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.app .at-verify { gap: 14px; padding: 14px; border: 0; border-radius: var(--r-card); box-shadow: none; background-color: var(--raise); background-image: none; }
+.app .at-verify-head { gap: 10px; }
+.app .at-verify-head strong { font-size: var(--fs-14); font-weight: 600; }
+.app .at-verify-head small { font-family: var(--font); font-size: var(--fs-12); }
+.app .at-verify-grid > div { background: transparent; border: 0; padding: 0; }
+.app .at-verify-grid dt { text-transform: none; letter-spacing: 0; font-size: var(--fs-12); font-weight: 400; }
+.app .at-verify-grid dd { font-size: var(--fs-13); font-weight: 400; }
+.app .at-verify-foot { font-size: var(--fs-12); }
+.app .at-verify-score { font-size: var(--fs-12); }
+.app .at-bar { background: var(--line); }
+.app .at-bar > i { background: var(--text-2); }
+.app .at-verify--bad .at-bar > i { background: var(--bad); }
+
+/* ---------------------------------------------------------------- lightbox */
+.lightbox { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: rgba(6, 4, 14, 0.92); }
+.lightbox__bar { height: var(--bar-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 16px; color: #f6f2ea; }
+.lightbox__bar .btn { color: #f6f2ea; background: rgba(255, 255, 255, 0.12); }
+.lightbox__bar .iconbtn { color: #f6f2ea; }
+.lightbox__stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: 16px 64px; overflow: hidden; }
+.lightbox__stage img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; transition: transform 0.2s ease; }
+.lightbox__stage.is-zoomed img { transform: scale(2.5); cursor: zoom-out; }
+.lightbox .gal-nav { width: 44px; height: 44px; margin-top: -22px; opacity: 1; background: rgba(255, 255, 255, 0.12); }
+.lightbox .gal-nav--prev { left: 12px; }
+.lightbox .gal-nav--next { right: 12px; }
+.lightbox .gal-count { right: auto; left: 50%; bottom: 20px; transform: translateX(-50%); }
+.lightbox__hint { margin: 0; padding: 0 16px 14px; text-align: center; color: rgba(246, 242, 234, 0.55); font-size: var(--fs-12); }
+.lightbox__stage .thumb { width: min(60vw, 420px); height: auto; aspect-ratio: 1; border-radius: var(--r-card); }
+
+/* ---------------------------------------------------------------- narrower screens */
+@media (max-width: 1100px) {
+  .ax-shell.has-side .drawer, .ax-shell.has-side .artpane {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 35; width: min(var(--side-w, var(--pane-w)), calc(100vw - 48px));
+    box-shadow: var(--shadow-pop);
+  }
+  .artpane__resizer { display: none; }
+}
+
+/* phones: the pane and the assistant become pull-up sheets */
+@media (max-width: 767px) {
+  .ax-shell.has-side .drawer, .ax-shell.has-side .artpane, .drawer, .artpane {
+    position: fixed; left: 0; right: 0; top: auto; bottom: 0; z-index: 50; width: auto;
+    height: 60vh; height: 60dvh;
+    border-radius: 24px 24px 0 0; background: var(--panel); box-shadow: 0 -24px 60px rgba(6, 4, 16, 0.5); overflow: hidden;
+    padding-bottom: env(safe-area-inset-bottom);
+    transition: height 0.2s ease;
+  }
+  .artpane[data-snap="92"], .drawer { height: 92vh; height: 92dvh; }
+  .sheet-handle { display: flex; justify-content: center; align-items: center; height: 20px; flex: none; cursor: grab; touch-action: none; }
+  .sheet-handle span { width: 36px; height: 5px; border-radius: 5px; background: var(--line-3); }
+  .artpane__head, .drawer__head { height: 44px; }
+  .artpane__body { padding: 8px 16px 16px; }
+  .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #ax-sheet-backdrop { z-index: 45; }
+  .chat__bar .select--sm { max-width: 170px; }
+  .chatview .chat__scroll { padding: 18px var(--pad-x) 12px; }
+  .chatview .chat__dock { padding: 0 12px 12px; }
+  .slashmenu { max-height: min(360px, 46vh); padding: 6px; }
+
+  /* the editor sheet rides above the on-screen keyboard (app.js sets --kb and --vvh) */
+  .artpane.is-editor { bottom: var(--kb, 0px); max-height: calc(var(--vvh, 100dvh) - 12px); }
+  .sform { gap: 26px; }
+  .sform .input, .sform .select, .sform .textarea { font-size: 17px; }
+  .sform .field > .label, .sform legend.label, .sform .hint, .ferr, .sform__note { font-size: var(--fs-13); }
+  .sform .field > .label, .sform legend.label { line-height: 18px; }
+  .sform { --form-h: 44px; }
+  .artpane__foot--form > .btn { height: 44px; font-size: 17px; }
+}
+
+/* Atlas AI notice under a chat answer (out of credits, bad key, gateway down) */
+.ainote { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--raise); color: var(--text-2); font-size: var(--fs-13); }
+.ainote > span { flex: 1 1 220px; min-width: 0; }
+.chat__notice .rowx .btn { flex: none; }
+
+/* ---- pictures in the chat: chips above the message box, the drop highlight, sent thumbnails ---- */
+.composer__bar .cbtn { height: 30px; padding: 0 10px; gap: 6px; color: var(--text); }
+.composer__bar .cbtn:disabled { opacity: 0.5; }
+#ax-cost { color: var(--text-2); font-size: var(--fs-12); white-space: nowrap; }
+.pics { display: flex; gap: 8px; margin: 0 0 8px; padding: 0 2px; }
+.pic { position: relative; width: 72px; height: 72px; flex: none; border-radius: 10px; overflow: hidden; background: var(--tone-2); }
+.pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pic__open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.pic__x { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 8px; background: rgba(12, 9, 22, 0.78); color: #fff; }
+.pic__x:hover { background: rgba(12, 9, 22, 0.95); }
+.pic.is-busy { display: grid; place-items: center; align-content: center; gap: 6px; color: var(--text-2); font-size: var(--fs-12); }
+.pics__note { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 10px; border-radius: var(--r-ctl); background: var(--tone-2); color: var(--text); font-size: var(--fs-13); line-height: 1.4; }
+.chat__drop { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; padding: 16px; background: var(--scrim); pointer-events: none; }
+.chat__drop span { display: inline-flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: var(--r-card); background: var(--raise-2); color: var(--text); font-weight: 600; font-size: var(--fs-14); box-shadow: var(--shadow-pop); text-align: left; }
+.msg__pics { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 100%; }
+.msg__pic { width: 104px; height: 104px; flex: none; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--tone-2); cursor: zoom-in; }
+.msg__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.msg--me .msg__pics + .bubble { margin-top: 6px; }
+
+.approval--confirm { width: fit-content; max-width: 100%; }
+/* the empty chat teaches a few commands by example: same-height rows, command then what it does */
+.cmdlist { display: flex; flex-direction: column; gap: 4px; width: 100%; max-width: 580px; margin: 2px 0 0; }
+.cmdlist button { display: grid; grid-template-columns: 224px minmax(0, 1fr); column-gap: 12px; align-items: center; height: 40px; padding: 0 12px; border: 0; border-radius: var(--r-ctl); background: var(--tone); color: var(--text-2); font-size: var(--fs-13); text-align: left; }
+.cmdlist button:hover { background: var(--tone-2); color: var(--text); }
+.cmdlist code { font-family: var(--mono); font-size: var(--fs-13); font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: transparent; padding: 0; }
+.cmdlist span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Narrow places (phones, the side bar chat): the command and its price on one line, what it does under it. */
+.drawer .slashmenu button { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name cost" "what what"; row-gap: 2px; align-content: center; height: 56px; padding: 0 10px; }
+.drawer .slashmenu__name { grid-area: name; }
+.drawer .slashmenu__cost { grid-area: cost; }
+.drawer .slashmenu__what { grid-area: what; }
+.drawer .slashmenu__eg { display: none; }
+.drawer .msg__pic { width: 76px; height: 76px; }
+.drawer .cmdlist button { grid-template-columns: minmax(0, 1fr); row-gap: 2px; align-content: center; height: 54px; padding: 0 10px; }
+@media (max-width: 767px) {
+  .slashmenu button { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name cost" "what what"; row-gap: 2px; align-content: center; height: 56px; padding: 0 10px; }
+  .slashmenu__name { grid-area: name; }
+  .slashmenu__cost { grid-area: cost; }
+  .slashmenu__what { grid-area: what; }
+  .slashmenu__eg { display: none; }
+  .pic { width: 66px; height: 66px; }
+  .msg__pic { width: 76px; height: 76px; }
+  .cmdlist button { grid-template-columns: minmax(0, 1fr); row-gap: 2px; align-content: center; height: 54px; padding: 0 10px; }
+  .composer__bar .cbtn { padding: 0 9px; }
+}

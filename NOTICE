@@ -1,0 +1,19 @@
+Atlas
+Copyright (C) 2026 Atlas contributors
+
+Atlas 3.0 and later are licensed under the GNU Affero General Public License,
+version 3 only (AGPL-3.0-only). See LICENSE.
+
+Earlier versions
+----------------
+
+This repository used to hold FBM Sniper Community. Its versions, up to the tag
+`fbm-sniper-final`, were released under the MIT licence. They remain available
+under that licence on the `legacy-fbm-sniper` branch:
+https://github.com/ethanashi/atlas-oss/tree/legacy-fbm-sniper
+
+Atlas 3 is a new program by the same author. Where it builds on code from those
+versions (the Facebook Marketplace and Mercari readers), that code is licensed here
+under AGPL-3.0-only.
+
+Third-party code and assets are listed in THIRD_PARTY_NOTICES.md.

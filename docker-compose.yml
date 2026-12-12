@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 Atlas contributors
+# Atlas - free, self-hosted build in Docker.
+#
+#   cp .env.example .env        (optional; edit settings there)
+#   docker compose up -d --build      build from this folder, or
+#   docker compose pull && docker compose up -d --no-build      use the published image
+#   open http://127.0.0.1:8780
+#
+# The database lives in the atlas_oss_data volume. The port is published on
+# 127.0.0.1 only, because the free build has no login. To run it on a server
+# safely, read docs/DEPLOY.md first.
+
+services:
+  atlas-oss:
+    build:
+      context: .
+      dockerfile: vinted_platform/Dockerfile
+    image: ${ATLAS_IMAGE:-ghcr.io/ethanashi/atlas-oss}:${ATLAS_IMAGE_TAG:-latest}
+    container_name: atlas-oss
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      VINTED_MODE: selfhost
+      VINTED_HOST: 0.0.0.0
+      VINTED_PORT: "8780"
+      VINTED_DATA_DIR: /data
+      VINTED_DB_PATH: /data/atlas_oss.db
+      VINTED_PUBLIC_URL: ${VINTED_PUBLIC_URL:-http://127.0.0.1:${VINTED_PORT:-8780}}
+      VINTED_BG_TICK_SEC: ${VINTED_BG_TICK_SEC:-15}
+      SELFHOST_MIN_POLL_SEC: ${SELFHOST_MIN_POLL_SEC:-15}
+    ports:
+      - "127.0.0.1:${VINTED_PORT:-8780}:8780"
+    volumes:
+      - atlas_oss_data:/data
+
+volumes:
+  atlas_oss_data:
+    name: atlas_oss_data

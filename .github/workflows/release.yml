@@ -1,0 +1,378 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Builds everything a release ships:
+#   - the source zip
+#   - the desktop app for Windows (Atlas.exe), macOS (Atlas.app in a .dmg, one
+#     for Apple silicon and one for Intel) and Linux (one file in a .tar.gz). Each is built
+#     on its own system and must pass packaging/verify_build.py there, or the run fails.
+#   - the Docker image (ghcr.io/<this repository>; for the public repository that is ghcr.io/ethanashi/atlas-oss)
+#   - SHA256SUMS.txt
+#
+# Pushing a tag like v1.2.3 publishes a GitHub Release and the Docker image, then
+# runs the deploy workflow. Running it by hand ("Run workflow") is a rehearsal:
+# it builds and tests every artifact and uploads them to the run, and publishes nothing.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  ATLAS_FX_FETCH: "0"
+  PYTHONUTF8: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  # Named after the repository the workflow runs in, so a copy of this repository
+  # can never publish under another repository's image name.
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  meta:
+    name: Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the version (vinted_platform/__init__.py is the one place it is written)
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="$(python3 scripts/check_license_headers.py --version)"
+          publish=false
+          if [[ "$EVENT" == "push" && "$REF_TYPE" == "tag" ]]; then
+            if [[ "$REF_NAME" != "v$version" ]]; then
+              echo "::error::Tag $REF_NAME does not match the app version $version. Set __version__ in vinted_platform/__init__.py first."
+              exit 1
+            fi
+            publish=true
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          if [[ "$publish" == "true" ]]; then
+            echo "### Publishing Atlas $version" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Rehearsal for Atlas $version: artifacts are built and attached to this run; nothing is published" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  source:
+    name: Source zip
+    needs: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the zip
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          git archive --format=zip --prefix="atlas-oss-$VERSION/" -o "out/atlas-oss-$VERSION-source.zip" HEAD
+          unzip -l "out/atlas-oss-$VERSION-source.zip" | tail -1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: source
+          path: out/*
+          if-no-files-found: error
+          retention-days: 14
+
+  binaries:
+    name: App (${{ matrix.label }})
+    needs: meta
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: Windows x64
+            key: windows-x64
+            built: dist/Atlas.exe
+            asset: Atlas.exe
+          - os: macos-15
+            label: macOS Apple silicon
+            key: macos-arm64
+            built: dist/Atlas.app
+            asset: Atlas-macOS-AppleSilicon.dmg
+          - os: macos-15-intel
+            label: macOS Intel
+            key: macos-x64
+            built: dist/Atlas.app
+            asset: Atlas-macOS-Intel.dmg
+          - os: ubuntu-22.04
+            label: Linux x64
+            key: linux-x64
+            built: dist/Atlas
+            asset: Atlas-Linux-x64.tar.gz
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            vinted_platform/requirements.txt
+            packaging/requirements-build.txt
+            .github/workflows/release.yml
+      # The cryptography package publishes no ready-made build for Intel Macs, so pip
+      # compiles it there. Built against the runner's own OpenSSL it would only run on the
+      # runner's macOS version and would need files from Homebrew. So: build a pinned
+      # OpenSSL into it instead, for macOS 11 and newer. (Same approach as the package's
+      # own builds for other systems.)
+      - name: OpenSSL for the Intel Mac build
+        if: matrix.key == 'macos-x64'
+        env:
+          OPENSSL_VERSION: "3.5.10"
+          OPENSSL_SHA256: "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSLo openssl.tar.gz "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz"
+          echo "$OPENSSL_SHA256  openssl.tar.gz" | shasum -a 256 -c -
+          tar -xzf openssl.tar.gz
+          cd "openssl-$OPENSSL_VERSION"
+          ./Configure darwin64-x86_64-cc no-shared no-module no-tests no-apps no-docs no-comp no-zlib no-ssl3 no-dynamic-engine \
+            --prefix="$RUNNER_TEMP/openssl" --libdir=lib > /dev/null
+          make -j"$(sysctl -n hw.ncpu)" > /dev/null
+          make install_sw > /dev/null
+          {
+            echo "OPENSSL_DIR=$RUNNER_TEMP/openssl"
+            echo "OPENSSL_STATIC=1"
+            echo "MACOSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET"
+          } >> "$GITHUB_ENV"
+      - name: Install
+        run: python -m pip install -r vinted_platform/requirements.txt -r packaging/requirements-build.txt
+      - name: Build
+        run: python -m PyInstaller --noconfirm --clean packaging/atlas.spec
+      - name: The build is for this machine type
+        shell: bash
+        env:
+          BUILT: ${{ matrix.built }}
+          KEY: ${{ matrix.key }}
+        run: |
+          set -euo pipefail
+          program="$BUILT"
+          if [[ -d "$BUILT" ]]; then program="$BUILT/Contents/MacOS/Atlas"; fi
+          info="$(file -b "$program")"
+          echo "$info"
+          case "$KEY" in
+            windows-x64) [[ "$info" == *"x86-64"* ]] ;;
+            macos-arm64) [[ "$info" == *"arm64"* ]] ;;
+            macos-x64)   [[ "$info" == *"x86_64"* ]] ;;
+            linux-x64)   [[ "$info" == *"x86-64"* ]] ;;
+          esac
+      - name: Smoke test (start it, load the app, check every web file, stop it)
+        if: runner.os != 'Linux'
+        shell: bash
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          BUILT: ${{ matrix.built }}
+        run: python packaging/verify_build.py "$BUILT" "$VERSION"
+      - name: Smoke test (start it, load the app, check every web file, stop it)
+        if: runner.os == 'Linux'
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          BUILT: ${{ matrix.built }}
+          ATLAS_VERIFY_WINDOW: "1"
+        run: xvfb-run -a python packaging/verify_build.py "$BUILT" "$VERSION"
+      - name: Package
+        shell: bash
+        env:
+          BUILT: ${{ matrix.built }}
+          ASSET: ${{ matrix.asset }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          case "$ASSET" in
+            *.dmg)
+              # A disk image with the app and a shortcut to Applications: drag one onto the other.
+              mkdir -p build/dmg
+              ditto "$BUILT" build/dmg/Atlas.app
+              ln -s /Applications build/dmg/Applications
+              cp LICENSE build/dmg/LICENSE.txt
+              for attempt in 1 2 3; do
+                if hdiutil create -volname "Atlas" -srcfolder build/dmg -ov -format UDZO "out/$ASSET"; then break; fi
+                if [[ "$attempt" == 3 ]]; then echo "::error::hdiutil could not create the disk image"; exit 1; fi
+                sleep 5
+              done
+              hdiutil verify "out/$ASSET"
+              ;;
+            *.tar.gz)
+              cp LICENSE dist/LICENSE.txt
+              chmod +x "$BUILT"
+              tar -czf "out/$ASSET" -C dist Atlas LICENSE.txt
+              ;;
+            *)
+              cp "$BUILT" "out/$ASSET"
+              ;;
+          esac
+          ls -l out
+      - name: The packaged download still starts
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          ASSET: ${{ matrix.asset }}
+        run: |
+          set -euo pipefail
+          mount="$(mktemp -d)"
+          hdiutil attach "out/$ASSET" -nobrowse -readonly -mountpoint "$mount"
+          trap 'hdiutil detach "$mount" -force || true' EXIT
+          test -d "$mount/Atlas.app"
+          codesign --verify --deep --strict "$mount/Atlas.app"
+          got="$("$mount/Atlas.app/Contents/MacOS/Atlas" --version)"
+          echo "$got"
+          [[ "$got" == "Atlas $VERSION" ]]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-${{ matrix.key }}
+          path: out/*
+          if-no-files-found: error
+          retention-days: 14
+
+  docker:
+    name: Docker image
+    needs: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
+      DOCKER_BUILD_SUMMARY: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Sign in to the GitHub container registry
+        if: needs.meta.outputs.publish == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Tags and labels
+        id: tags
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=${{ needs.meta.outputs.version }}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.title=Atlas
+            org.opencontainers.image.description=Free, self-hosted marketplace deal radar
+            org.opencontainers.image.licenses=AGPL-3.0-only
+            org.opencontainers.image.version=${{ needs.meta.outputs.version }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: vinted_platform/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ needs.meta.outputs.publish == 'true' }}
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: ${{ steps.tags.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  release:
+    name: ${{ needs.meta.outputs.publish == 'true' && 'Publish the release' || 'Collect the artifacts (rehearsal)' }}
+    needs: [meta, source, binaries, docker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Only the files people download: the source zip and the four apps.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: source
+          path: release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: app-*
+          path: release
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          set -euo pipefail
+          cd release
+          for file in Atlas.exe Atlas-macOS-AppleSilicon.dmg Atlas-macOS-Intel.dmg Atlas-Linux-x64.tar.gz; do
+            test -s "$file" || { echo "::error::$file is missing"; exit 1; }
+          done
+          if [[ "$(ls | wc -l)" -ne 5 ]]; then echo "::error::Expected the source zip and four apps, found:"; ls; exit 1; fi
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          {
+            echo "### Files"
+            echo '```'
+            ls -l
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: release/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish the GitHub Release
+        if: needs.meta.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          # The first Atlas release in a repository that held the old app: list changes
+          # from the old app's last tag, not from one of its old releases.
+          start=()
+          earlier="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '[.[] | select(.tagName | test("^v[0-9]"))] | length')"
+          if [[ "$earlier" == "0" ]] && gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/fbm-sniper-final" >/dev/null 2>&1; then
+            start=(--notes-start-tag "fbm-sniper-final")
+          fi
+          gh release create "$TAG" release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Atlas $VERSION" \
+            --verify-tag \
+            --latest \
+            --notes-file packaging/RELEASE_NOTES_HEADER.md \
+            --generate-notes "${start[@]}"
+
+  deploy:
+    name: Deploy
+    needs: [meta, release]
+    if: needs.meta.outputs.publish == 'true'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      tag: ${{ needs.meta.outputs.version }}
+    secrets: inherit

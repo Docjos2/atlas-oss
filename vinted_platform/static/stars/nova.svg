@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="astar astar--auto" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Nova the soft four-point star" data-star="nova" data-state="idle" data-idle="float"><title>Nova the soft four-point star</title><style>.astar{display:inline-block;overflow:visible;vertical-align:middle;user-select:none;-webkit-tap-highlight-color:transparent}
+.astar-move,.astar-float,.astar-act,.astar-p,.astar-aura-core,.astar-aura-wave,.astar-ghost{transform-box:view-box;transform-origin:100px 100px}
+.astar-eye,.astar-fx-i{transform-box:fill-box;transform-origin:center}
+.astar-eyes{transition:transform .32s cubic-bezier(.34,1.56,.64,1)}
+.astar-pupil{transition:transform .32s cubic-bezier(.34,1.56,.64,1);transform-box:fill-box;transform-origin:center}
+.astar-ghost{pointer-events:none}
+.astar-fx{transform-box:view-box;transform-origin:100px 100px}
+.astar-eye{transition:transform .28s ease}
+.astar-shape{transition:opacity .3s ease}
+@keyframes astar-float{0%,100%{transform:translateY(-4px) rotate(-1.6deg)}50%{transform:translateY(4px) rotate(1.6deg)}}
+@keyframes astar-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965) translateY(2px)}}
+@keyframes astar-talk{0%,100%{transform:scale(1,1)}50%{transform:scale(1.045,.95) translateY(2.5px)}}
+@keyframes astar-jitter{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-3px) rotate(-2deg)}40%{transform:translateX(3px) rotate(2deg)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
+@keyframes astar-blink{0%,91%,100%{transform:scaleY(1)}94.5%{transform:scaleY(.08)}}
+@keyframes astar-sweep{0%,100%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
+@keyframes astar-spin{to{transform:rotate(360deg)}}
+@keyframes astar-wobble{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes astar-twinkle{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(.55) rotate(45deg);opacity:.55}}
+@keyframes astar-bob{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
+@keyframes astar-pulse{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes astar-drift{0%,100%{transform:translate(0,0)}50%{transform:translate(4px,-7px)}}
+@keyframes astar-streak{0%,100%{opacity:1}50%{opacity:.6}}
+@keyframes astar-aura-core{0%,100%{transform:scale(1.06);opacity:.55}50%{transform:scale(1.16);opacity:.8}}
+@keyframes astar-aura-wave{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.75);opacity:0}}
+@keyframes astar-think{0%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-7px);opacity:1}}
+@keyframes astar-radar{0%{transform:scale(.55);opacity:.7}100%{transform:scale(1.5);opacity:0}}
+@keyframes astar-ponder{0%,100%{transform:rotate(-4deg) translateX(-2px)}50%{transform:rotate(3.5deg) translateX(2px)}}
+@keyframes astar-nodloop{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(5px) scale(1.03,.96)}}
+@keyframes astar-tick{from{transform:translateY(1px)}to{transform:translateY(-4px)}}
+@keyframes astar-sway{0%,100%{transform:rotate(-3deg) translateX(-3px)}50%{transform:rotate(3deg) translateX(3px)}}
+@keyframes astar-ring{0%,55%,100%{transform:rotate(0)}8%{transform:rotate(-9deg)}18%{transform:rotate(8deg)}28%{transform:rotate(-6deg)}38%{transform:rotate(5deg)}46%{transform:rotate(-2deg)}}
+@keyframes astar-cheer{0%,100%{transform:translateY(5px) scale(1.1,.9)}50%{transform:translateY(-18px) scale(.95,1.06)}}
+@keyframes astar-dart{0%,28%{transform:translate(-5px,-2px)}33%,61%{transform:translate(5px,-2px)}66%,95%{transform:translate(0,3px)}100%{transform:translate(-5px,-2px)}}
+@keyframes astar-read{0%{transform:translate(-5px,3px)}82%{transform:translate(5px,3px)}100%{transform:translate(-5px,3px)}}
+@keyframes astar-pip{0%{opacity:.22;transform:scale(.7)}12%{opacity:1;transform:scale(1.3)}22%,72%{opacity:1;transform:scale(1)}90%,100%{opacity:.22;transform:scale(.7)}}
+@keyframes astar-frame{0%,100%{transform:scale(1)}50%{transform:scale(.94)}}
+@keyframes astar-scanline{from{transform:translateY(-68px)}to{transform:translateY(68px)}}
+@keyframes astar-glyph{0%{transform:translateY(8px) scale(.3);opacity:0}20%{transform:translateY(0) scale(1.2);opacity:1}35%{transform:translateY(0) scale(1);opacity:1}70%{transform:translateY(-6px) scale(1);opacity:1}100%{transform:translateY(-16px) scale(.8);opacity:0}}
+@keyframes astar-line{0%{stroke-dashoffset:1;opacity:0}6%{stroke-dashoffset:1;opacity:1}34%,82%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes astar-bubble{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes astar-type{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
+@keyframes astar-wave{0%{opacity:0}22%,55%{opacity:1}100%{opacity:0}}
+@keyframes astar-spark{0%,100%{transform:scale(0) rotate(0)}45%{transform:scale(1) rotate(40deg)}70%{transform:scale(.8) rotate(60deg)}}
+@keyframes astar-zz{0%{transform:translate(0,0) scale(.5);opacity:0}25%{opacity:.9}100%{transform:translate(16px,-34px) scale(1.15);opacity:0}}
+.astar[data-idle="float"] .astar-float{animation:astar-float 4.2s ease-in-out infinite}
+.astar[data-idle="breathe"] .astar-float{animation:astar-breathe 3.4s ease-in-out infinite}
+.astar-p-spin{animation:astar-spin 26s linear infinite}
+.astar-p-wobble{animation:astar-wobble 5s ease-in-out infinite}
+.astar-p-twinkle{animation:astar-twinkle 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.astar-p-bob{animation:astar-bob 3s ease-in-out infinite}
+.astar-p-pulse{animation:astar-pulse 1.8s ease-in-out infinite}
+.astar-p-drift{animation:astar-drift 5.5s ease-in-out infinite}
+.astar-p-streak{animation:astar-streak 1.4s ease-in-out infinite}
+.astar-d1{animation-delay:-.6s}.astar-d2{animation-delay:-1.2s}
+.astar-aura-core{animation:astar-aura-core 3.2s ease-in-out infinite}
+.astar-aura-wave{animation:astar-aura-wave 2.8s ease-out infinite}
+.astar-aura-wave.astar-d1{animation-delay:-1.4s}
+.astar[data-state="thinking"] .astar-float{animation:astar-float 6s ease-in-out infinite}
+.astar[data-state="scanning"] .astar-eyes{animation:astar-sweep 1.5s ease-in-out infinite;transition:none}
+.astar[data-state="talking"] .astar-act{animation:astar-talk .34s ease-in-out infinite}
+.astar[data-state="sleeping"] .astar-float{animation:astar-breathe 4.6s ease-in-out infinite}
+.astar[data-state="sleeping"] .astar-eye{transform:scaleY(.12)}
+.astar[data-state="sleeping"] .astar-p{animation-play-state:paused}
+.astar[data-state="error"] .astar-act{animation:astar-jitter .5s ease-in-out infinite}
+.astar[data-state="error"] .astar-shape{opacity:.72}
+.astar--auto .astar-eye{animation:astar-blink 4.6s ease-in-out infinite}
+.astar--auto .astar-eye-r{animation-delay:.02s}
+.astar-fx-think{animation:astar-think 1.1s ease-in-out infinite}
+.astar-fx-radar{animation:astar-radar 1.6s ease-out infinite;transform-box:view-box;transform-origin:100px 100px}
+.astar-fx-zz{animation:astar-zz 2.6s ease-out infinite}
+.astar[data-state="thinking"] .astar-act{animation:astar-ponder 3.4s ease-in-out infinite}
+.astar[data-state="grading"] .astar-act{animation:astar-nodloop 1.2s ease-in-out infinite}
+.astar[data-state="verifying"] .astar-float{animation:astar-breathe 3s ease-in-out infinite}
+.astar[data-state="verifying"] .astar-eye{transform:scale(1.18)}
+.astar[data-state="calculating"] .astar-act{animation:astar-tick .42s ease-in-out infinite alternate}
+.astar[data-state="calculating"] .astar-eyes{animation:astar-dart 1.5s ease-in-out infinite;transition:none}
+.astar[data-state="writing"] .astar-act{animation:astar-sway 1.7s ease-in-out infinite}
+.astar[data-state="writing"] .astar-eyes{animation:astar-read 1.7s linear infinite;transition:none}
+.astar[data-state="alerting"] .astar-act{animation:astar-ring 1.25s ease-in-out infinite}
+.astar[data-state="celebrating"] .astar-act{animation:astar-cheer .72s ease-in-out infinite}
+.astar--auto[data-state="thinking"] .astar-eyes{transform:translate(-3.6px,-4.5px)}
+.astar--auto[data-state="grading"] .astar-eyes{transform:translate(0,-4px)}
+.astar-fx-pip{animation:astar-pip 2.4s ease-in-out infinite both}
+.astar-fx-frame{animation:astar-frame 1.6s ease-in-out infinite;transform-box:view-box;transform-origin:100px 100px}
+.astar-fx-scanline{animation:astar-scanline 1.5s ease-in-out infinite alternate}
+.astar-fx-glyph{animation:astar-glyph 1.8s ease-out infinite both}
+.astar-fx-line{animation:astar-line 2.6s ease-in-out infinite both}
+.astar-fx-bubble{animation:astar-bubble .36s cubic-bezier(.34,1.56,.64,1) both;transform-box:view-box;transform-origin:146px 54px}
+.astar-fx-type{animation:astar-type 1.05s ease-in-out infinite}
+.astar-fx-wave{animation:astar-wave 1.25s ease-out infinite both}
+.astar-fx-spark{animation:astar-spark 1.5s ease-in-out infinite both;transform-box:fill-box;transform-origin:center}
+.astar-sd1{animation-delay:-.3s}.astar-sd2{animation-delay:-.6s}.astar-sd3{animation-delay:-.9s}.astar-sd4{animation-delay:-1.2s}
+@media (prefers-reduced-motion: reduce){.astar *{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.astar *,.astar{animation:none!important;transition:none!important}}</style><g class="astar-trail" data-part="trail" id="star-trail"></g><g class="astar-move" data-part="move" id="star-move"><g class="astar-float" data-part="float"><g class="astar-act" data-part="act" id="star-act"><g class="astar-shape" data-part="shape" id="star-shape"><g class="astar-body" data-part="body" id="star-body"><path d="M100 42Q118 82 158 100Q118 118 100 158Q82 118 42 100Q82 82 100 42Z" fill="#3ee07a" stroke="#3ee07a" stroke-width="42" stroke-linejoin="round"/></g></g><g class="astar-face" data-part="face"><g class="astar-eyes" data-part="eyes" id="star-eyes"><g class="astar-eye astar-eye-l" data-part="eye-l" id="star-eye-l"><rect x="76" y="93" width="14" height="14" rx="3.5" transform="rotate(45 83 100)" fill="#0a0a0a"/></g><g class="astar-eye astar-eye-r" data-part="eye-r" id="star-eye-r"><rect x="110" y="93" width="14" height="14" rx="3.5" transform="rotate(45 117 100)" fill="#0a0a0a"/></g></g></g></g></g><g class="astar-fx" data-part="fx" id="star-fx"></g><g class="astar-sparks" data-part="sparks" id="star-sparks"></g></g></svg>
