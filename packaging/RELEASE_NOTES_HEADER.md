@@ -1,6 +1,6 @@
-## Atlas 3 is a new app
+## What changed in Atlas 3.0.1
 
-Versions 1 and 2 of this project were FBM Sniper Community, a desktop sniper for Facebook Marketplace, Wallapop and Vinted. Atlas 3 is the next version and a different program: it watches seven marketplaces from one watchlist (Facebook Marketplace, OfferUp, Craigslist, Mercari, Vinted, Wallapop and Kijiji), opens in your browser from one small download, has an MCP connector so Claude, Cursor and other AI clients can use it, and offers optional paid Atlas AI photo checks. It does not read the old app's settings or watchlists, so you set your snipes up again. The old app stays where it was, under its MIT licence, on the [`legacy-fbm-sniper`](https://github.com/ethanashi/atlas-oss/tree/legacy-fbm-sniper) branch (tag `fbm-sniper-final`).
+Fixes a case where Atlas could take too long to quit on Windows. No other changes.
 
 ## Download
 

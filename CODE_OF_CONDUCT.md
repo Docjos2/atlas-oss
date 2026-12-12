@@ -12,4 +12,4 @@ This covers this repository and the Discord server: issues, pull requests, revie
 
 Maintainers may edit or remove anything that breaks these rules and may block people who keep breaking them.
 
-**Something wrong?** Use the private [Report a vulnerability](https://github.com/ethanashi/atlas-oss/security/advisories/new) form and say it is a conduct report; only the maintainers can read it. Reports are kept private.
+**Something wrong?** Message a moderator privately in the [Discord](https://discord.gg/hNpESD4Pyn). Reports are kept private.

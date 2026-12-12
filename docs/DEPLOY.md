@@ -13,7 +13,7 @@ Then, if you want updates from GitHub: [Automatic updates](#automatic-updates-fr
 
 What you need either way: Docker with the Compose plugin 2.24 or newer on the server, about 1 GB of free memory, and an SSH key.
 
-The image is `ghcr.io/ethanashi/atlas-oss`. Tags: a version such as `3.0.0`, and `latest`. It is built for x86_64 and arm64.
+The image is `ghcr.io/ethanashi/atlas-oss`. Tags: a version such as `3.0.1`, and `latest`. It is built for x86_64 and arm64.
 
 ---
 

@@ -16,12 +16,14 @@ unless all of this holds:
      page, and serves every file of the web interface (onboarding included)
      byte for byte from inside the package,
   4. the local AI tool server (MCP) really answers a client: over HTTP at /mcp
-     (handshake, tool list, one read-only call), and as a local program started
+     (handshake, tool list, one read-only call; a session, if one is ever
+     handed out, is closed with DELETE as a client would), and as a local program started
      from the very setup the app hands out in Settings > Connector, both beside
      the running app and after it has quit; that setup names the real program in
      a folder with a space in its name, never a temporary folder; nothing but
      JSON-RPC is written to standard output; no buying tool is offered,
-  5. ``--stop`` shuts it down cleanly: exit code 0, lock file gone, port closed,
+  5. ``--stop`` shuts it down cleanly: exit code 0, lock file gone, port closed
+     (the time it took is printed; on a failure the app's own log is shown),
   6. nothing was written next to the program,
   7. where a display exists (macOS, or ATLAS_VERIFY_WINDOW=1), the small status
      window opens and closes,
@@ -197,8 +199,27 @@ def mcp_post(url: str, payload: dict, session: str = "", token: str = "") -> tup
     return status, reply, sid
 
 
+def mcp_close(url: str, session: str, token: str = "") -> int:
+    """End an HTTP session the way a polite client does (DELETE with its id),
+    so nothing is left open on the server when Atlas is asked to stop."""
+    if not session:
+        return 0
+    headers = {"Mcp-Session-Id": session}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, headers=headers, method="DELETE")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - local URL
+            return resp.status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+    except (OSError, urllib.error.URLError):
+        return 0
+
+
 def mcp_http_session(url: str, token: str = "") -> list[str]:
-    """initialize, initialized, tools/list and one read-only call over HTTP."""
+    """initialize, initialized, tools/list and one read-only call over HTTP,
+    then close the session."""
     label = "MCP over HTTP " + ("with the token" if token else "without a token")
     init = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
             "params": {"protocolVersion": MCP_PROTOCOL, "capabilities": {}, "clientInfo": MCP_CLIENT}}
@@ -217,6 +238,12 @@ def mcp_http_session(url: str, token: str = "") -> list[str]:
         fail(f"{label}: calling {MCP_READ_ONLY_TOOL} failed (HTTP {status}): {str(reply)[:400]}")
     if not server:
         fail(f"{label}: the server did not give its name")
+    # Atlas serves MCP without sessions (each request stands alone), so there is
+    # normally nothing to close; if a session id is ever handed out, end it.
+    if sid:
+        closed = mcp_close(url, sid, token)
+        if closed not in (200, 202, 204):
+            fail(f"{label}: closing the session (DELETE) answered HTTP {closed}")
     return names
 
 
@@ -411,9 +438,13 @@ def check_served_run(exe: Path, work: Path) -> dict:
 
         mcp = check_mcp(exe, url, env, data, work)
 
-        stop = run([str(exe), "--stop", "--data-dir", str(data)], env, work, timeout=60)
+        asked = time.monotonic()
+        stop = run([str(exe), "--stop", "--data-dir", str(data)], env, work, timeout=90)
+        stop_seconds = time.monotonic() - asked
         if stop.returncode != 0:
-            fail(f"--stop exited {stop.returncode}:\n{stop.stdout[-800:]}\n{stop.stderr[-800:]}")
+            log.flush()
+            fail(f"--stop exited {stop.returncode} after {stop_seconds:.1f} s:\n{stop.stdout[-800:]}\n{stop.stderr[-800:]}\n"
+                 f"the app's own messages:\n{(work / 'run.log').read_text(encoding='utf-8', errors='replace')[-2500:]}")
         try:
             code = proc.wait(timeout=30)
         except subprocess.TimeoutExpired:
@@ -437,7 +468,8 @@ def check_served_run(exe: Path, work: Path) -> dict:
     if not Path(mcp["cwd"]).is_dir():
         fail(f"the working folder in the copied setup is gone once Atlas quits: {mcp['cwd']}")
     mcp_stdio_session(mcp["entry"], env, work, "MCP local program with the app closed")
-    return {"port": port, "static_files": served, "page_links": len(refs), "onboarding_files": onboarding, "health": health, "mcp": mcp}
+    return {"port": port, "static_files": served, "page_links": len(refs), "onboarding_files": onboarding, "health": health, "mcp": mcp,
+            "stop_seconds": stop_seconds}
 
 
 def mcp_skip_reason(text: str) -> str:
@@ -595,7 +627,8 @@ def main() -> int:
     print(f"  the setup the app hands out starts the real program from a folder with a space in its name: {mcp['command']}")
     print(f"  local program (stdio): {mcp['stdio_tools']} tools, only JSON-RPC on standard output, exits when its input closes; "
           "works beside the running app and after it quits")
-    print("  --stop shut it down cleanly (exit 0, lock file removed, port closed); nothing written next to the program")
+    print(f"  --stop shut it down cleanly in {served['stop_seconds']:.1f} s (exit 0, lock file removed, port closed); "
+          "nothing written next to the program")
     print(f"  status window: {window}")
     if bundle:
         print(f"  app bundle: {bundle}")

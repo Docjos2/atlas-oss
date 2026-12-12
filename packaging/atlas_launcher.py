@@ -257,7 +257,18 @@ def remove_lock(data_dir: Path) -> None:
         pass
 
 
-def stop_running(data_dir: Path, deadline_sec: float = 30.0) -> int:
+# How Atlas leaves once it is asked to stop. Open requests and streams (an AI
+# client's MCP session, a browser's live updates) get SHUTDOWN_GRACE_SEC to
+# finish; after SHUTDOWN_FORCE_SEC nothing more is waited for; and if something
+# still hangs at SHUTDOWN_EXIT_SEC the process removes its lock file and leaves,
+# so a quit or ``--stop`` always ends well inside STOP_DEADLINE_SEC.
+SHUTDOWN_GRACE_SEC = 5
+SHUTDOWN_FORCE_SEC = 15.0
+SHUTDOWN_EXIT_SEC = 30.0
+STOP_DEADLINE_SEC = 60.0
+
+
+def stop_running(data_dir: Path, deadline_sec: float = STOP_DEADLINE_SEC) -> int:
     """``Atlas --stop``: ask the Atlas running from this data folder to stop."""
     info = read_lock(data_dir)
     try:
@@ -516,13 +527,44 @@ def main(argv: list[str] | None = None) -> int:
     application = create_app(mode="selfhost", start_background=background)
     token = secrets.token_urlsafe(32)
     stopping = threading.Event()
+    served_out = threading.Event()
+    guard_lock = threading.Lock()
+    guard: list[threading.Thread] = []
+
+    def shutdown_guard() -> None:
+        if served_out.wait(SHUTDOWN_FORCE_SEC):
+            return
+        print(f"[Atlas] Still stopping after {SHUTDOWN_FORCE_SEC:.0f} s; no longer waiting for open connections.", file=sys.stderr)
+        server.force_exit = True
+        if served_out.wait(SHUTDOWN_EXIT_SEC - SHUTDOWN_FORCE_SEC):
+            return
+        print(f"[Atlas] Still stopping after {SHUTDOWN_EXIT_SEC:.0f} s; leaving now.", file=sys.stderr)
+        remove_lock(data_dir)
+        for stream in (sys.stdout, sys.stderr):
+            try:
+                if stream is not None:
+                    stream.flush()
+            except (OSError, ValueError):
+                pass
+        os._exit(1 if testing else 0)
 
     def stop() -> None:
         stopping.set()
         server.should_exit = True
+        with guard_lock:
+            if not guard:
+                guard.append(threading.Thread(target=shutdown_guard, name="atlas-stop-guard", daemon=True))
+                guard[0].start()
+
+    def serve() -> None:
+        try:
+            server.run()
+        finally:
+            served_out.set()
 
     server = uvicorn.Server(uvicorn.Config(QuitGate(application, token, stop), host="127.0.0.1", port=port,
-                                           log_level="warning" if testing else "info"))
+                                           log_level="warning" if testing else "info",
+                                           timeout_graceful_shutdown=SHUTDOWN_GRACE_SEC))
     _install_console_close_handler(stop)
     result: dict = {"ok": False, "started": False, "failed": False}
 
@@ -562,9 +604,9 @@ def main(argv: list[str] | None = None) -> int:
             if args.window_test:
                 print("[Atlas] The status window could not be opened here.", file=sys.stderr)
                 return 1
-            server.run()
+            serve()
         else:
-            serving = threading.Thread(target=server.run, name="atlas-server", daemon=True)
+            serving = threading.Thread(target=serve, name="atlas-server", daemon=True)
             serving.start()
             state = {"shown": False, "close_at": 0.0}
 
