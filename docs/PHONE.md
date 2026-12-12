@@ -24,8 +24,8 @@ Atlas only scans while it is running. With the options that use your computer, t
    tailscale serve --bg 8780
    ```
 
-   It prints your address, like `https://my-laptop.tail1234.ts.net`. `tailscale serve status` shows it again, and `tailscale serve reset` turns it off.
-5. Open that address on your phone, then install it (below).
+   It prints your address, which looks like `https://<your-computer>.<your-tailnet>.ts.net` (the name of your own computer and your own Tailscale network, so it is different for everyone). Copy it from that output. `tailscale serve status` shows it again, and `tailscale serve reset` turns it off.
+5. Open exactly that address on your phone, with Tailscale switched on there, then install it (below).
 
 ## Option 2: a server
 
@@ -52,5 +52,6 @@ Open it from the new icon. Phone users in the Netherlands: choose **Netherlands*
 ## If something is off
 
 - **No "Install app" in Chrome:** the address is probably `http://`. Use option 1 or 2.
+- **Safari says it cannot find the server:** the address is wrong, or the phone is not on Tailscale. Use the address that `tailscale serve` printed on your computer, not an example from a guide, and check that the Tailscale app on the phone shows it is connected.
 - **The phone cannot reach the address:** check that Atlas is running, that the phone is on Tailscale (option 1) or the same Wi-Fi (option 3), and for option 1 that `tailscale serve status` lists port 8780.
 - **The icon or screens look old after an update:** close the app fully and open it again. The phone swaps in the new files on the next open.
