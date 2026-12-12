@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas snipes on Marktplaats</title>
+<meta name="claude:search" content="A live deal watcher that lists second-hand Marktplaats listings matching saved searches, such as a 3D printer under a price limit. Each search shows its listings as cards with price, title, category and seller, marks new finds, and says when it was last checked. Also called a snipe board, deal radar or saved-search alert page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#eef1f3,#1f2327);--ink:light-dark(#0b0c0d,#f2f4f5);--mute:light-dark(#4a535b,#a3adb5);--line:light-dark(#b9c1c8,#30363c);--red:#e8251a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#0b0c0d;color:#f2f4f5;padding:28px 16px 22px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+h1{font:700 clamp(32px,6vw,52px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 10px}
+h1 b{color:var(--red);font-weight:700}
+.sub{color:#c3cbd2;margin:0;max-width:70ch}
+.state{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:14px;color:#c3cbd2}
+.state strong{color:#fff;font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3ccf6e;margin-right:6px;vertical-align:1px}
+.dot.err{background:var(--red)}
+main{padding:20px 0 48px}
+.snipe{margin-bottom:34px}
+.snipe h2{font:700 26px/1.1 "Inter Tight",Inter,sans-serif;margin:0 0 4px}
+.meta{color:var(--mute);font-size:14px;margin:0 0 14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.bar label{display:flex;gap:8px;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;font-size:15px}
+.bar input{width:18px;height:18px;accent-color:var(--red)}
+.bar label:focus-within{outline:2px solid var(--red);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.card.new{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.price{font:700 30px/1 "Inter Tight",Inter,sans-serif}
+.tag{font-size:13px;font-weight:600;background:var(--red);color:#fff;border-radius:999px;padding:2px 10px}
+.card a{color:inherit;font-weight:600;font-size:17px;line-height:1.3;text-decoration-color:var(--red);text-underline-offset:3px}
+.card a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.small{font-size:13px;color:var(--mute)}
+.desc{font-size:14px;color:var(--mute);margin:4px 0 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:22px;color:var(--mute)}
+footer{color:var(--mute);font-size:13px;padding-bottom:30px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Atlas snipes on <b>Marktplaats</b></h1>
+<p class="sub">Claude checks these searches every hour and lists what is for sale right now. Red cards are new since the check before.</p>
+<div class="state" id="state"><span>Connecting to saved results…</span></div>
+</div></header>
+<main><div class="wrap" id="list"><div class="empty">Loading the latest results…</div></div></main>
+<footer><div class="wrap">Listings come from marktplaats.nl. Open a card to see photos and contact the seller there. Prices are asking prices.</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=n=>typeof n==="number"&&isFinite(n)?"€ "+n.toLocaleString("nl-NL",{maximumFractionDigits:2}):"Bieden";
+const ago=iso=>{const t=Date.parse(iso);if(!isFinite(t))return"never";const m=Math.round((Date.now()-t)/60000);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<48)return h+" h ago";return Math.round(h/24)+" days ago"};
+let hideCheap=false;try{hideCheap=localStorage.getItem("hideCheap")==="1"}catch(e){}
+let snaps=[];
+
+function card(x,isNew){
+  const link=String(x.url||"").startsWith("https://")?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:`<span>${esc(x.title)}</span>`;
+  return `<article class="card${isNew?" new":""}">
+    <div class="top"><span class="price">${esc(eur(x.price))}</span>${isNew?'<span class="tag">New</span>':""}</div>
+    ${link}
+    <span class="small">${esc(x.category||"")}${x.seller?" · "+esc(x.seller):""} · seen ${esc(ago(x.firstSeen))}</span>
+    ${x.description?`<p class="desc">${esc(x.description)}</p>`:""}
+  </article>`;
+}
+
+function render(){
+  if(!snaps.length){
+    $("state").innerHTML="<span>No search saved yet. The first check fills this page.</span>";
+    $("list").innerHTML='<div class="empty">Nothing here yet. Ask Claude to run the snipe, or wait for the next hourly check.</div>';
+    return;
+  }
+  const last=snaps.map(s=>s.ranAt).filter(Boolean).sort().pop();
+  const errs=snaps.filter(s=>s.error);
+  $("state").innerHTML=`<span><i class="dot${errs.length?" err":""}"></i>${errs.length?"Last check had a problem":"Watching"}</span><span>Last check <strong>${esc(ago(last))}</strong></span><span><strong>${snaps.length}</strong> search${snaps.length>1?"es":""}</span>`;
+  $("list").innerHTML=snaps.map((s,i)=>{
+    const newIds=new Set((s.newIds||[]).map(String));
+    const all=Array.isArray(s.listings)?s.listings:[];
+    const shown=all.filter(x=>!hideCheap||!(typeof x.price==="number"&&x.price<100));
+    const lim=[s.minPrice?"from € "+s.minPrice:"",s.maxPrice?"up to € "+s.maxPrice:"",s.location?"near "+s.location:"whole Netherlands"].filter(Boolean).join(", ");
+    return `<section class="snipe">
+      <h2>“${esc(s.query)}”: ${all.length} for sale</h2>
+      <p class="meta">${esc(lim)} · checked ${esc(ago(s.ranAt))} · ${esc(s.runs||0)} checks so far${s.error?" · last check failed: "+esc(s.error):""}</p>
+      <div class="bar"><label><input type="checkbox" id="cheap${i}" ${hideCheap?"checked":""}> Hide parts and add-ons under € 100</label></div>
+      ${shown.length?`<div class="grid">${shown.map(x=>card(x,newIds.has(String(x.id)))).join("")}</div>`:'<div class="empty">No listings match right now.</div>'}
+    </section>`;
+  }).join("");
+}
+
+document.addEventListener("change",e=>{
+  if(e.target&&e.target.id&&e.target.id.startsWith("cheap")){
+    hideCheap=e.target.checked;try{localStorage.setItem("hideCheap",hideCheap?"1":"0")}catch(err){}
+    render();
+  }
+});
+
+(async()=>{
+  const timer=setTimeout(()=>{$("state").innerHTML="<span>Still waiting for the saved results. Reopen the page if this stays.</span>"},10000);
+  try{
+    const db=await claude.use("db");
+    if(!db){clearTimeout(timer);$("state").innerHTML="<span>Saved results are not available in this view. Open the page on claude.ai while signed in.</span>";$("list").innerHTML="";return}
+    db.collection("snipes").onSnapshot(q=>{
+      clearTimeout(timer);
+      snaps=q.docs.map(d=>({id:d.id,...d.data()}));
+      if(!snaps.length&&q.metadata&&q.metadata.fromCache)return;
+      render();
+    },err=>{clearTimeout(timer);$("state").innerHTML="<span>Could not read the saved results.</span>"});
+  }catch(e){clearTimeout(timer);$("state").innerHTML="<span>Could not read the saved results.</span>"}
+})();
+setInterval(()=>{if(snaps.length)render()},60000);
+}
+</script>
+</body>
+</html>
