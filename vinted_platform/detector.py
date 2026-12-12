@@ -809,19 +809,27 @@ def score_listing_stage1(listing: dict[str, Any], watchlist: dict[str, Any]) -> 
             penalty -= 4
 
     # ------------------------------------------------- seller trust
-    reviews = _int(listing.get("seller_reviews"), 0)
+    # None = the site did not say. Only a known count of 0 is "no reviews"; no data, no seller flag.
+    raw_reviews = _num(listing.get("seller_reviews"))
+    reviews = None if raw_reviews is None or raw_reviews < 0 else int(raw_reviews)
     rating = _num(listing.get("seller_rating"))
     if rating is not None and rating > 5.0:
         # Tolerate the 0..1 Vinted reputation scale arriving unnormalised.
         rating = round(rating * 5.0, 2)
-    if reviews == 0 and price >= 40:
+    # "Priced high" means high against the user's max (top of the band or over it), or against the
+    # resale estimate when there is no max. A deal at half the max is never "priced high".
+    if price_ratio is not None:
+        priced_high = price_ratio > BAND_B_RATIO
+    else:
+        priced_high = target is not None and target > 0 and price >= target * BAND_B_RATIO
+    if reviews == 0 and price >= 40 and priced_high:
         flags.append("new_seller_high_price")
         penalty += 10
     if rating is not None and rating > 0:
         if rating < 4.0:
             flags.append("low_seller_rating")
             penalty += int(min(25, round((4.0 - rating) * 20)))
-        elif rating >= 4.8 and reviews >= 20:
+        elif rating >= 4.8 and (reviews or 0) >= 20:
             flags.append("trusted_seller")
             penalty -= 3
     elif reviews == 0:

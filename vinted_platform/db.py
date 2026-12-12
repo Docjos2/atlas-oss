@@ -1733,7 +1733,7 @@ def upsert_deal(user_id: str, deal: dict[str, Any], db_path: Path | str | None =
                 deal.get("estimated_total"),
                 str(deal["seller_id"]) if deal.get("seller_id") is not None else None,
                 deal.get("seller_name") or "", deal.get("seller_rating"),
-                int(deal.get("seller_reviews") or 0), deal.get("photo_url") or "",
+                None if deal.get("seller_reviews") in (None, "") else int(deal.get("seller_reviews")), deal.get("photo_url") or "",
                 deal.get("stage1_grade") or "C", int(deal.get("stage1_score") or 50),
                 _json_dumps(deal.get("stage1_flags") or []),
                 deal.get("stage2_status") or "not_needed",

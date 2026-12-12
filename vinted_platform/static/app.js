@@ -1109,9 +1109,14 @@
     const flags = Array.isArray(deal && deal.stage1_flags) ? deal.stage1_flags : [];
     const paid = plan().paid;
     const out = [];
+    /* Deals saved before the scanner learned better can still carry "priced high" on a cheap
+       listing: only say it when the price really is near or over the max. */
+    const max = snipeMax(deal);
+    const cheap = max > 0 && num(deal && deal.price, 0) > 0 && num(deal.price, 0) <= max * 0.9;
     flags.forEach((f) => {
       const code = String(typeof f === 'string' ? f : (f && (f.code || f.label)) || '').trim();
       if (!paid && PROFIT_FLAGS.has(code.toLowerCase())) return;
+      if (cheap && code.toLowerCase() === 'new_seller_high_price') return;
       const words = flagWords(code);
       if (words && !out.includes(words)) out.push(words);
     });

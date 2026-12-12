@@ -61,7 +61,7 @@ body:
     attributes:
       label: Atlas version
       description: The Logs text includes it. Otherwise it is the release you downloaded, or the output of `git rev-parse --short HEAD`.
-      placeholder: "3.0.1"
+      placeholder: "3.0.2"
   - type: textarea
     id: more
     attributes:

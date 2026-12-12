@@ -575,6 +575,15 @@ def _num(value: Any, default: float | None = None) -> float | None:
     return default if out != out else out
 
 
+def _count(*values: Any) -> int | None:
+    """The first value that is a real count, or None when the source sent none (not known is not 0)."""
+    for value in values:
+        n = _num(value)
+        if n is not None and n >= 0:
+            return int(n)
+    return None
+
+
 def _str(value: Any) -> str:
     if value is None:
         return ""
@@ -644,7 +653,7 @@ def _normalized_item(*, site: str, domain: str, item_id: int | None, url: str,
         return None
     seller = seller if isinstance(seller, dict) else {}
     seller_id = seller.get("id") or seller.get("user_id") or seller.get("userId")
-    reviews = seller.get("feedback_count") or seller.get("reviews_count") or seller.get("review_count") or 0
+    reviews = _count(seller.get("feedback_count"), seller.get("reviews_count"), seller.get("review_count"))
     return {
         "item_id": int(item_id),
         "site": site,
@@ -659,7 +668,7 @@ def _normalized_item(*, site: str, domain: str, item_id: int | None, url: str,
         "seller_id": None if seller_id is None else str(seller_id),
         "seller_name": _str(seller.get("login") or seller.get("name") or seller.get("username")),
         "seller_rating": _rating(seller.get("feedback_reputation") or seller.get("rating")),
-        "seller_reviews": int(_num(reviews, 0) or 0),
+        "seller_reviews": reviews,
         "photo_url": str(photo_url or "").strip(),
         "brand": str(brand or "").strip(),
         "size": str(size or "").strip(),

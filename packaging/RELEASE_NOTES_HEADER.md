@@ -1,6 +1,6 @@
-## What changed in Atlas 3.0.1
+## What changed in Atlas 3.0.2
 
-Fixes a case where Atlas could take too long to quit on Windows. No other changes.
+Fixes Vinted searches returning no results. Deal cards only say 'priced high' when the price really is high. Buttons on the phone deal view no longer get cut off.
 
 ## Download
 

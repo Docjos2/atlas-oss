@@ -77,6 +77,15 @@ def _num(value: Any, default: float | None = None) -> float | None:
     return default if out != out else out
 
 
+def _count(*values: Any) -> int | None:
+    """The first value that is a real count, or None when the source sent none (not known is not 0)."""
+    for value in values:
+        n = _num(value)
+        if n is not None and n >= 0:
+            return int(n)
+    return None
+
+
 def _str(value: Any) -> str:
     if value is None:
         return ""
@@ -303,7 +312,8 @@ def normalize_facebook_listing(raw: dict[str, Any]) -> dict[str, Any] | None:
         if 0.0 <= seller_rating <= 1.0:
             seller_rating *= 5.0
         seller_rating = round(max(0.0, min(5.0, seller_rating)), 2)
-    seller_reviews = int(_num(seller_raw.get("ratings_count") or seller_raw.get("review_count"), 0) or 0)
+    # None when the listing says nothing about reviews: "no data" must not read as "no reviews".
+    seller_reviews = _count(seller_raw.get("ratings_count"), seller_raw.get("review_count"))
 
     condition = _str(raw.get("condition"))
     if not condition and isinstance(raw.get("listing_condition"), dict):
@@ -574,16 +584,7 @@ def normalize_mercari_listing(raw: dict[str, Any]) -> dict[str, Any] | None:
             score = round(score * 5.0, 2)
         else:
             score = round(max(0.0, min(5.0, score)), 2)
-    reviews = int(
-        _num(
-            seller.get("ratings_count")
-            or seller.get("numRatings")
-            or seller.get("numReviews")
-            or seller.get("ratingsCount"),
-            0,
-        )
-        or 0
-    )
+    reviews = _count(seller.get("ratings_count"), seller.get("numRatings"), seller.get("numReviews"), seller.get("ratingsCount"))
 
     brand_raw = raw.get("brand") if raw.get("brand") is not None else raw.get("b")
     brand = _str((brand_raw.get("name") or brand_raw.get("n")) if isinstance(brand_raw, dict) else brand_raw)

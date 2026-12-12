@@ -30,6 +30,15 @@ def _num(value: Any, default: float | None = None) -> float | None:
     return default if out != out else out
 
 
+def _count(*values: Any) -> int | None:
+    """The first value that is a real count, or None when the source sent none (not known is not 0)."""
+    for value in values:
+        n = _num(value)
+        if n is not None and n >= 0:
+            return int(n)
+    return None
+
+
 def _int(value: Any, default: int = 0) -> int:
     n = _num(value)
     return default if n is None else int(n)
@@ -406,7 +415,7 @@ def normalize_item(raw: dict[str, Any], domain: str) -> dict[str, Any] | None:
         "seller_id": None if seller_id is None else str(seller_id),
         "seller_name": str(seller.get("login") or seller.get("name") or "").strip(),
         "seller_rating": _normalize_rating(seller),
-        "seller_reviews": _int(seller.get("feedback_count") or seller.get("reviews_count"), 0),
+        "seller_reviews": _count(seller.get("feedback_count"), seller.get("reviews_count")),
         "photo_url": str(photo.get("url") or raw.get("photo_url") or "").strip(),
         "brand": str(raw.get("brand_title") or raw.get("brand") or box_brand or "").strip(),
         "size": str(raw.get("size_title") or raw.get("size") or box_size or "").strip(),
@@ -458,6 +467,24 @@ def fetch_catalog_items(
     per_page_norm = max(1, min(MAX_PER_PAGE, int(per_page or 24)))
     q_norm = str(query or "").strip().lower()
     # OSS distribution: clean, full direct catalog fetch on every poll.
+    def _filter_price_local(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        filtered: list[dict[str, Any]] = []
+        for item in rows:
+            p = item.get("price")
+            if p is not None:
+                try:
+                    pf = float(p)
+                    if min_price is not None and pf < float(min_price):
+                        continue
+                    if max_price is not None and pf > float(max_price):
+                        continue
+                except (TypeError, ValueError):
+                    pass
+            filtered.append(dict(item))
+            if len(filtered) >= per_page_norm:
+                break
+        return filtered
+
     effective_proxy = str(proxy_url or "").strip()
     if not effective_proxy and http_client is None:
         try:  # lazy: proxy_pool is an optional companion module

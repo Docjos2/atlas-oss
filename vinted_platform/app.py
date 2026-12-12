@@ -600,6 +600,11 @@ def create_app(db_path: Path | str | None = None, mode: str | None = None, start
                 extra={"tier": str(user.get("tier") or "free"), "upgrade": "pro"},
             )
 
+    def _raise_domain_value_error(exc: ValueError) -> None:
+        msg = str(exc) or "invalid_request"
+        low = msg.lower()
+        status = 404 if ("not found" in low or "not_found" in low) else 400
+        raise ApiError(msg, status=status) from exc
 
     # ------------------------------------------------------------- auth
     auth_rate_limiter = _AuthRateLimiter()
