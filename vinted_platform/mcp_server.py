@@ -1080,6 +1080,14 @@ def _bearer_token(scope: dict[str, Any]) -> str:
     return ""
 
 
+def _env_flag(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _is_loopback(host: str) -> bool:
+    return (host or "").strip().lower() in ("127.0.0.1", "localhost", "::1")
+
+
 class MCPBearerAuthMiddleware:
     """ASGI wrapper that authenticates each MCP request and pins the tenant.
 
@@ -1099,10 +1107,14 @@ class MCPBearerAuthMiddleware:
         db_path: str | Path | None = None,
         mode: str | None = None,
         exempt_paths: tuple[str, ...] = ("/healthz", "/health"),
+        require_token: bool | None = None,
     ) -> None:
         self.app = app
         self.db_path = db_path
         self.mode = (mode or config.MODE or "selfhost").strip().lower()
+        # Self-host normally lets a tokenless request in (local use). When the
+        # server is reachable from outside, a token must always be sent.
+        self.require_token = _env_flag("ATLAS_MCP_REQUIRE_TOKEN") if require_token is None else bool(require_token)
         self.exempt_paths = tuple(exempt_paths)
         # Let `lifespan=wrapped.lifespan` work (Starlette/FastAPI mounting).
         self.lifespan = getattr(app, "lifespan", None)
@@ -1135,7 +1147,7 @@ class MCPBearerAuthMiddleware:
                 user = db.get_user_by_mcp_token(token, self.db_path)
             except Exception:  # noqa: BLE001 - auth failure must never 500 the app
                 user = None
-        elif self.mode == "selfhost":
+        elif self.mode == "selfhost" and not self.require_token:
             try:
                 user = db.ensure_selfhost_user(self.db_path)
             except Exception:  # noqa: BLE001
@@ -1187,7 +1199,12 @@ async def _healthz(request: Any) -> Any:  # pragma: no cover - trivial
     )
 
 
-def create_mcp_http_app(db_path: str | Path | None = None, *, mode: str | None = None) -> Any:
+def create_mcp_http_app(
+    db_path: str | Path | None = None,
+    *,
+    mode: str | None = None,
+    require_token: bool | None = None,
+) -> Any:
     """Build the remote MCP ASGI app: Streamable HTTP + per-user Bearer auth.
 
     Mount it in a Starlette/FastAPI app like::
@@ -1196,7 +1213,7 @@ def create_mcp_http_app(db_path: str | Path | None = None, *, mode: str | None =
         app = Starlette(routes=[Mount("/", app=mcp_app)], lifespan=mcp_app.lifespan)
     """
     inner = mcp.http_app(path="/", stateless_http=True, transport="http")
-    return MCPBearerAuthMiddleware(inner, db_path=db_path, mode=mode)
+    return MCPBearerAuthMiddleware(inner, db_path=db_path, mode=mode, require_token=require_token)
 
 
 def serve_http(
@@ -1204,12 +1221,13 @@ def serve_http(
     port: int = 8781,
     db_path: str | Path | None = None,
     mode: str | None = None,
+    require_token: bool | None = None,
 ) -> None:
     """Run the remote MCP server with uvicorn (Bearer-auth protected)."""
     import uvicorn
 
     uvicorn.run(
-        create_mcp_http_app(db_path=db_path, mode=mode),
+        create_mcp_http_app(db_path=db_path, mode=mode, require_token=require_token),
         host=host,
         port=int(port),
         log_level="info",
@@ -1229,16 +1247,35 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--db-path", default=None, help="Override the SQLite DB path")
     parser.add_argument("--mode", choices=("selfhost", "hosted"), default=None,
                         help="Override VINTED_MODE for token enforcement")
+    parser.add_argument("--require-token", action="store_true",
+                        help="Reject requests without a valid token even in self-host mode "
+                             "(always on when --host is not a loopback address)")
+    parser.add_argument("--show-token", action="store_true",
+                        help="Print the MCP token of this Atlas and exit")
+    parser.add_argument("--rotate-token", action="store_true",
+                        help="Replace the MCP token with a new one, print it and exit")
     args = parser.parse_args(argv)
 
+    if args.rotate_token:
+        user = db.ensure_selfhost_user(args.db_path)
+        print(db.rotate_mcp_token(user["id"], args.db_path))
+        return
+
+    if args.show_token:
+        user = db.ensure_selfhost_user(args.db_path)
+        print(user["mcp_token"])
+        return
+
     if args.transport == "http":
+        require = bool(args.require_token) or not _is_loopback(args.host) or _env_flag("ATLAS_MCP_REQUIRE_TOKEN")
         print(
             f"[atlas-vinted-mcp] Streamable HTTP on http://{args.host}:{args.port}/ "
-            f"(mode={args.mode or config.MODE})",
+            f"(mode={args.mode or config.MODE}, token {'required' if require else 'optional'})",
             file=sys.stderr,
             flush=True,
         )
-        serve_http(host=args.host, port=args.port, db_path=args.db_path, mode=args.mode)
+        serve_http(host=args.host, port=args.port, db_path=args.db_path, mode=args.mode,
+                   require_token=require)
         return
 
     if args.db_path:
