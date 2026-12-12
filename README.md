@@ -172,7 +172,7 @@ Needs Python 3.12 or newer. On Windows: install [Python](https://www.python.org/
 - **Photo checks (optional, needs AI):** **Verify photo** grades a listing's photos from A to F. Automatic checks for new deals are off until you turn them on, with a daily limit so costs cannot run away.
 - **Chat (optional, needs AI):** ask about a deal or set up snipes in plain language. Type `/` for the list of commands. Paste a screenshot of a listing and ask what it is worth.
 - **Logs:** every marketplace as Working or Blocked, every error, and a **Copy for Discord** button that strips secrets before you share.
-- **Connector (MCP):** use Atlas from Claude, Cursor or any MCP client: ask it to add a snipe, run a scan or list deals. [Setup takes a minute](#use-atlas-from-claude-cursor-or-any-mcp-client). On a phone, with Claude or DeepSeek: [remote connector guide](./docs/MCP_REMOTE.md).
+- **Connector (MCP):** use Atlas from Claude, Cursor or any MCP client: ask it to add a snipe, run a scan or list deals. [Setup takes a minute](#use-atlas-from-claude-cursor-or-any-mcp-client). On a phone, with Claude or DeepSeek: [remote connector guide](./docs/MCP_REMOTE.md). No server at all: [run a Marktplaats snipe inside Claude](./docs/CLAUDE_SNIPE.md).
 - **Works on your phone's browser** when the phone can reach the computer running Atlas.
 
 </td>
