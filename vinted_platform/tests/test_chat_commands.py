@@ -227,7 +227,7 @@ class TestCommandsInTheFreeBuild(_Chat):
         self.assertIn("screenshot", text)
         self.assertEqual(self.named(events, "artifact"), [])
         events, text = self.say("/link")
-        for site in ("Facebook Marketplace", "OfferUp", "Craigslist", "Mercari", "Vinted", "Wallapop", "Kijiji"):
+        for site in ("Facebook Marketplace", "OfferUp", "Craigslist", "Mercari", "Vinted", "Wallapop", "Kijiji", "Marktplaats"):
             self.assertIn(site, text)
 
     def test_sites_ai_credits_and_hours(self):

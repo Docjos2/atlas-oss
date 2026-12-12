@@ -752,12 +752,13 @@ _LISTING_HOSTS: tuple[tuple[str, str], ...] = (
     ("mercari", r"(?:[a-z0-9-]+\.)?mercari\.com"),
     ("wallapop", r"(?:[a-z0-9-]+\.)?wallapop\.com"),
     ("kijiji", r"(?:[a-z0-9-]+\.)?kijiji\.ca"),
+    ("marktplaats", r"(?:[a-z0-9-]+\.)?marktplaats\.nl"),
 )
 _LINK_RE = re.compile(r"https?://[^\s<>\"'`]+", re.IGNORECASE)
 
 
 SITE_NAMES = {"facebook": "Facebook Marketplace", "offerup": "OfferUp", "craigslist": "Craigslist", "mercari": "Mercari",
-              "vinted": "Vinted", "wallapop": "Wallapop", "kijiji": "Kijiji"}
+              "vinted": "Vinted", "wallapop": "Wallapop", "kijiji": "Kijiji", "marktplaats": "Marktplaats"}
 
 
 def site_name(site: Any) -> str:
@@ -1558,7 +1559,7 @@ def _cmd_listing_link(run: _Run, arg: str) -> Iterator[tuple[str, dict[str, Any]
         run.errors += 1
         yield _end(tid, "atlas_listing_link", ts, "No listing link", ok=False, result={"error": "link_required"})
         run.lines.append("Paste a listing link after the command, for example `/link https://www.vinted.com/items/123456`. "
-                         "Atlas knows links from Facebook Marketplace, OfferUp, Craigslist, Mercari, Vinted, Wallapop and Kijiji.")
+                         "Atlas knows links from Facebook Marketplace, OfferUp, Craigslist, Mercari, Vinted, Wallapop, Kijiji and Marktplaats.")
         return
     url = links[0]
     site = listing_site(url)

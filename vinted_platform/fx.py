@@ -74,13 +74,14 @@ SITE_CURRENCY: dict[str, str] = {
     "mercari": "USD",
     "wallapop": "EUR",      # Spain, Italy, Portugal
     "kijiji": "CAD",
+    "marktplaats": "EUR",
     "kleinanzeigen": "EUR",
     "leboncoin": "EUR",
     "olx": "PLN",           # by domain: olx.pl PLN, olx.ro RON, olx.pt EUR, olx.bg EUR
 }
 
 # Sites whose currency is fixed whatever the stored row says.
-_FIXED_SITES = {"offerup", "mercari", "wallapop", "kijiji", "kleinanzeigen", "leboncoin"}
+_FIXED_SITES = {"offerup", "mercari", "wallapop", "kijiji", "marktplaats", "kleinanzeigen", "leboncoin"}
 
 DOMAIN_CURRENCY: dict[str, str] = {
     "www.vinted.com": "USD",
@@ -96,6 +97,7 @@ DOMAIN_CURRENCY: dict[str, str] = {
     "www.olx.pt": "EUR",
     "www.olx.bg": "EUR",
     "www.kijiji.ca": "CAD",
+    "www.marktplaats.nl": "EUR",
     "www.kleinanzeigen.de": "EUR",
     "www.leboncoin.fr": "EUR",
     "es.wallapop.com": "EUR",
@@ -110,13 +112,13 @@ DOMAIN_COUNTRY: dict[str, str] = {
     "www.vinted.de": "DE", "www.vinted.es": "ES", "www.vinted.it": "IT",
     "www.vinted.nl": "NL", "www.vinted.pl": "PL",
     "www.olx.pl": "PL", "www.olx.ro": "RO", "www.olx.pt": "PT", "www.olx.bg": "BG",
-    "www.kijiji.ca": "CA", "www.kleinanzeigen.de": "DE", "www.leboncoin.fr": "FR",
+    "www.kijiji.ca": "CA", "www.marktplaats.nl": "NL", "www.kleinanzeigen.de": "DE", "www.leboncoin.fr": "FR",
     "es.wallapop.com": "ES", "it.wallapop.com": "IT", "pt.wallapop.com": "PT",
     "offerup.com": "US", "www.mercari.com": "US",
 }
 
 SITE_COUNTRY: dict[str, str] = {
-    "offerup": "US", "mercari": "US", "kijiji": "CA", "kleinanzeigen": "DE",
+    "offerup": "US", "mercari": "US", "kijiji": "CA", "marktplaats": "NL", "kleinanzeigen": "DE",
     "leboncoin": "FR", "wallapop": "ES", "olx": "PL",
 }
 
@@ -141,7 +143,7 @@ def norm_code(code: Any) -> str:
 def _host(domain: Any) -> str:
     raw = str(domain or "").strip().lower().replace("https://", "").replace("http://", "").split("/", 1)[0]
     if raw.startswith("vinted.") or raw.startswith("olx.") or raw.startswith("kijiji.") \
-            or raw.startswith("kleinanzeigen.") or raw.startswith("leboncoin.") or raw.startswith("mercari."):
+            or raw.startswith("marktplaats.") or raw.startswith("kleinanzeigen.") or raw.startswith("leboncoin.") or raw.startswith("mercari."):
         raw = f"www.{raw}"
     return raw
 

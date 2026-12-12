@@ -2,7 +2,7 @@
 
 <a href="#download"><img src="./assets/hero.png" width="100%" alt="Atlas. Find the listing worth flipping, first." /></a>
 
-<h3>Atlas watches seven second-hand marketplaces for the things you flip<br />and shows you the underpriced listings first.</h3>
+<h3>Atlas watches eight second-hand marketplaces for the things you flip<br />and shows you the underpriced listings first.</h3>
 
 </div>
 
@@ -52,7 +52,7 @@ Double-click it and Atlas opens in your browser. There is no installer, no accou
 
 This repository used to be **FBM Sniper Community**. Atlas 3 is its next version, and it is a new app.
 
-- **What changed:** seven marketplaces in one watchlist (version 2 had Facebook Marketplace, Wallapop and Vinted), an app that opens in your browser from one small program, an [MCP connector](#use-atlas-from-claude-cursor-or-any-mcp-client) for Claude, Cursor and other AI clients, and optional paid [Atlas AI](#atlas-ai-built-for-flipping) photo checks.
+- **What changed:** eight marketplaces in one watchlist (version 2 had Facebook Marketplace, Wallapop and Vinted), an app that opens in your browser from one small program, an [MCP connector](#use-atlas-from-claude-cursor-or-any-mcp-client) for Claude, Cursor and other AI clients, and optional paid [Atlas AI](#atlas-ai-built-for-flipping) photo checks.
 - **What does not carry over:** Atlas does not read the old app's settings or watchlists. You set your snipes up again, which takes a few minutes.
 - **Where the old app lives:** its last code is on the [`legacy-fbm-sniper`](https://github.com/ethanashi/atlas-oss/tree/legacy-fbm-sniper) branch (tag `fbm-sniper-final`), still under the MIT licence. Old links and old release downloads keep working.
 - **Help moving over:** **[join the Discord for help moving over](https://discord.gg/hNpESD4Pyn)** and say what you used in the old app.
@@ -73,7 +73,7 @@ You want an **iPhone 15 Pro under $500**. Tell Atlas once, pick the marketplaces
 
 **Rather just ask for it?** Atlas has an MCP connector: plug in Claude, Cursor or any MCP client and say "add a snipe for an iPhone 15 Pro under $500". [How to connect it](#use-atlas-from-claude-cursor-or-any-mcp-client).
 
-## Seven marketplaces, one watchlist
+## Eight marketplaces, one watchlist
 
 <p align="center">
   <img src="./assets/marketplaces.png" width="100%" alt="Facebook Marketplace, OfferUp, Craigslist, Mercari, Vinted, Wallapop and Kijiji" />
@@ -91,6 +91,7 @@ You want an **iPhone 15 Pro under $500**. Tell Atlas once, pick the marketplaces
 | OfferUp | US | Uses a city or ZIP code. |
 | Mercari | US | May need the optional browser helper. |
 | Kijiji | CA |  |
+| Marktplaats | NL | Leave the place empty for all of the Netherlands, or type a postcode (`1012AB`) or a city (`Utrecht`), with an optional radius in km (`Utrecht, 10`; 25 km if you give none). |
 
 </details>
 
@@ -171,7 +172,7 @@ Needs Python 3.12 or newer. On Windows: install [Python](https://www.python.org/
 - **Photo checks (optional, needs AI):** **Verify photo** grades a listing's photos from A to F. Automatic checks for new deals are off until you turn them on, with a daily limit so costs cannot run away.
 - **Chat (optional, needs AI):** ask about a deal or set up snipes in plain language. Type `/` for the list of commands. Paste a screenshot of a listing and ask what it is worth.
 - **Logs:** every marketplace as Working or Blocked, every error, and a **Copy for Discord** button that strips secrets before you share.
-- **Connector (MCP):** use Atlas from Claude, Cursor or any MCP client: ask it to add a snipe, run a scan or list deals. [Setup takes a minute](#use-atlas-from-claude-cursor-or-any-mcp-client).
+- **Connector (MCP):** use Atlas from Claude, Cursor or any MCP client: ask it to add a snipe, run a scan or list deals. [Setup takes a minute](#use-atlas-from-claude-cursor-or-any-mcp-client). On a phone, with Claude or DeepSeek: [remote connector guide](./docs/MCP_REMOTE.md). No server at all: [run a Marktplaats snipe inside Claude](./docs/CLAUDE_SNIPE.md).
 - **Works on your phone's browser** when the phone can reach the computer running Atlas.
 
 </td>
@@ -228,7 +229,7 @@ Atlas has a built-in **MCP server**, so an AI client can work your Atlas for you
 - **Deals:** scan right now (`vinted_scan_now`), list the deals found (`vinted_deals_list`), show one deal in full (`vinted_deal_detail`), dismiss a deal (`vinted_dismiss_deal`), have the AI look at a deal (needs AI set up) (`vinted_evaluate_deal`), check a Vinted listing live (`vinted_item_info`).
 - **Settings and status:** see how fast your snipes are scanned (`vinted_speed_status`), set quiet hours (`vinted_set_active_hours`), read or change the AI settings (your key is never shown) (`vinted_ai_settings`).
 
-The tool names start with `vinted_` because Vinted was the first marketplace Atlas read. They work for snipes and deals on all seven. The free build has no tool that buys anything.
+The tool names start with `vinted_` because Vinted was the first marketplace Atlas read. They work for snipes and deals on all eight. The free build has no tool that buys anything.
 
 **Set it up in a minute**
 
@@ -352,6 +353,10 @@ Would you rather not run anything yourself? **Atlas Cloud** will be the hosted v
 | Installing and updating | You do it | We do it |
 
 **[Join the Discord to hear when it opens](https://discord.gg/hNpESD4Pyn)**. It will be a separate, paid service; this repository stays free and complete on its own.
+
+## Use Atlas on your phone
+
+Atlas installs on a phone like an app: its own icon, full screen, a tab bar along the bottom. It needs a private `https://` address to your copy, and [the phone guide](./docs/PHONE.md) shows how to set that up in a few minutes (Tailscale, or a server). The free build has no login, so never open it to the internet.
 
 ## Run it around the clock yourself
 

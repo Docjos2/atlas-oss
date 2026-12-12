@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 os.environ.setdefault("ATLAS_FX_FETCH", "0")
 os.environ.setdefault("VINTED_MODE", "selfhost")
 
-FREE_SITES = {"facebook", "vinted", "wallapop", "craigslist", "offerup", "mercari", "kijiji"}
+FREE_SITES = {"facebook", "vinted", "wallapop", "craigslist", "offerup", "mercari", "kijiji", "marktplaats"}
 # Parts of the hosted service that are not in this repository.
 HOSTED_ONLY_MODULES = ("billing", "atlas_ai_gateway", "autobuy", "buyer")
 HOSTED_ONLY_ROUTES = (
@@ -67,7 +67,7 @@ class AppBootTest(unittest.TestCase):
         for asset in ("/static/app.js", "/static/styles.css", "/manifest.webmanifest"):
             self.assertEqual(self.client.get(asset).status_code, 200, asset)
 
-    def test_exactly_the_seven_free_marketplaces(self) -> None:
+    def test_exactly_the_eight_free_marketplaces(self) -> None:
         sites = {s["id"] for s in self.client.get("/api/sites").json()["sites"]}
         self.assertEqual(sites, FREE_SITES)
 
