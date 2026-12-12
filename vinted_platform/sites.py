@@ -126,6 +126,19 @@ _SITE_DEFS: list[tuple[str, dict[str, Any]]] = [
             'default_location': 'canada',
         },
     ),
+    (
+        'marktplaats',
+        {
+            'name': 'Marktplaats',
+            'regions': ['NL'],
+            'autobuy': False,
+            'available': True,
+            'oss': True,
+            'tier': 'oss',
+            'proxy_type': 'isp',
+            'default_location': '',
+        },
+    ),
 ]
 
 SITE_REGISTRY: dict[str, dict[str, Any]] = {key: dict(meta) for key, meta in _SITE_DEFS}
@@ -2574,6 +2587,304 @@ def fetch_kijiji_items(
 
 
 
+# ---------------------------------------------------------- Marktplaats (Netherlands)
+# Marktplaats' own search API: the JSON its web client calls (same origin, no login, no cookies).
+# Behaviour checked against the live API:
+#  * ``SORT_INDEX`` + ``DECREASING`` is newest first, and item ids ("m2476202091") grow with time.
+#  * One request returns at most 30 rows, whatever ``limit`` asks for.
+#  * Paid "dagtopper" ads are pinned to the front of the results. They can fill most of the first page
+#    (26 of 30 on a busy local search), are listed once, and continue on later pages.
+#  * ``offset`` is page-aligned (0, 3 and 29 all give the first page) and organic rows continue
+#    without a gap from one page to the next, so reading pages in order loses nothing.
+#  * ``priceCents`` is 0 for bid-only ads (FAST_BID, SEE_DESCRIPTION, ...): that means "no price".
+#  * ``attributeRanges[]=PriceCents:<min>:<max>`` filters by price (``null`` leaves a side open);
+#    ``priceFrom``/``priceTo`` are ignored.
+#  * An unknown postcode is ignored and silently widens the search to the whole country.
+_MARKTPLAATS_BASE = "https://www.marktplaats.nl"
+_MARKTPLAATS_SEARCH_URL = f"{_MARKTPLAATS_BASE}/lrp/api/search"
+_MARKTPLAATS_PAGE_MAX = 30
+# Keep reading pages until this many usable listings are in hand (never more than this many requests):
+# a page can be mostly paid ads, and the newest organic listings must not be cut off by them.
+_MARKTPLAATS_WANT_ITEMS = 20
+_MARKTPLAATS_MAX_PAGES = 3
+_MARKTPLAATS_DEFAULT_KM = 25
+_MARKTPLAATS_MAX_KM = 500
+_MARKTPLAATS_BROWSER_PROFILE = os.environ.get("MARKTPLAATS_BROWSER_PROFILE", "chrome157").strip() or "chrome157"
+# Buyers post "Gezocht: ..." ads in the same feed as sellers. They are not for sale, so they are
+# dropped unless MARKTPLAATS_KEEP_WANTED_ADS=1.
+MARKTPLAATS_KEEP_WANTED_ADS = os.environ.get("MARKTPLAATS_KEEP_WANTED_ADS", "0").strip().lower() in ("1", "true", "yes", "on")
+_MARKTPLAATS_WANTED_RE = re.compile(r"^\W*(?:gezocht|gevraagd|ik\s+zoek|wij\s+zoeken|te\s+koop\s+gevraagd|wanted)\b", re.I)
+_MARKTPLAATS_NO_PRICE_TYPES = frozenset({"SEE_DESCRIPTION", "ON_REQUEST", "EXCHANGE", "TO_BE_AGREED_UPON", "NOTK"})
+_MARKTPLAATS_POSTCODE_RE = re.compile(r"^([1-9]\d{3})\s?([a-z]{2})?$", re.I)
+_MARKTPLAATS_NATIONAL = frozenset({"nl", "nederland", "netherlands", "the netherlands", "holland"})
+# City -> a central postcode (each one checked against the live API: it resolves and sorts by distance).
+_MARKTPLAATS_CITY_POSTCODES: dict[str, str] = {
+    "amsterdam": "1012", "rotterdam": "3011", "den haag": "2511", "the hague": "2511", "s gravenhage": "2511",
+    "utrecht": "3511", "eindhoven": "5611", "groningen": "9711", "tilburg": "5038", "almere": "1315",
+    "breda": "4811", "nijmegen": "6511", "apeldoorn": "7311", "haarlem": "2011", "arnhem": "6811",
+    "enschede": "7511", "amersfoort": "3811", "zaanstad": "1501", "den bosch": "5211",
+    "s hertogenbosch": "5211", "zwolle": "8011", "leiden": "2311", "maastricht": "6211",
+    "dordrecht": "3311", "zoetermeer": "2711", "delft": "2611", "alkmaar": "1811", "leeuwarden": "8911",
+    "deventer": "7411", "venlo": "5911", "heerlen": "6411", "emmen": "7811", "gouda": "2801",
+    "hilversum": "1211", "haarlemmermeer": "2131", "hoofddorp": "2131",
+}
+
+
+def _marktplaats_place(location: Any) -> tuple[str, int] | None:
+    """``(postcode, km)`` for a watchlist location, ``("", 0)`` for the whole country, None if unknown.
+
+    Accepts a Dutch postcode (``1012AB`` or ``1012``) or a known city, each optionally followed by a
+    radius (``Utrecht, 10`` / ``3511 AB, 15 km``). Anything else is None so the caller fails the poll
+    instead of searching the whole country.
+    """
+    raw = _str(location).lower()
+    if not raw:
+        return "", 0
+    place, _, rest = raw.partition(",")
+    km = _MARKTPLAATS_DEFAULT_KM
+    radius = re.fullmatch(r"(\d{1,4})\s*(?:km)?", rest.strip())
+    if radius:
+        km = max(1, min(_MARKTPLAATS_MAX_KM, int(radius.group(1))))
+    place = re.sub(r"\s+", " ", place.strip())
+    if place in _MARKTPLAATS_NATIONAL:
+        return "", 0
+    match = _MARKTPLAATS_POSTCODE_RE.match(place)
+    if match:
+        return match.group(1) + (match.group(2) or "").upper(), km
+    postcode = _MARKTPLAATS_CITY_POSTCODES.get(re.sub(r"[^a-z0-9]+", " ", place).strip())
+    return (postcode, km) if postcode else None
+
+
+def _marktplaats_id(row: dict[str, Any]) -> int | None:
+    """The numeric part of an ad id (``"m2476202091"`` -> 2476202091); ids grow with creation time."""
+    raw = _str(row.get("itemId"))
+    match = re.fullmatch(r"m?(\d+)", raw, re.I)
+    return int(match.group(1)) if match else _item_id({"id": raw}, "")
+
+
+def _marktplaats_has_distance(row: Any) -> bool:
+    """True when the API measured this row's distance to the postcode (0 m counts; -1000 means none)."""
+    location = row.get("location") if isinstance(row, dict) else None
+    meters = _num(location.get("distanceMeters")) if isinstance(location, dict) else None
+    return meters is not None and meters >= 0
+
+
+def _marktplaats_price(info: Any) -> float | None:
+    """Euros, 0.0 for a free ad, None when the ad has no price (bid only, see description, ...)."""
+    if not isinstance(info, dict):
+        return None
+    kind = _str(info.get("priceType")).upper()
+    if kind == "FREE":
+        return 0.0
+    cents = _num(info.get("priceCents"))
+    if cents is None or cents <= 0 or kind in _MARKTPLAATS_NO_PRICE_TYPES:
+        return None
+    return round(cents / 100.0, 2)
+
+
+def _marktplaats_condition(row: dict[str, Any]) -> str:
+    """The seller's condition label ("Nieuw", "Zo goed als nieuw", "Gebruikt", "Niet werkend", ...)."""
+    for group in ("attributes", "extendedAttributes"):
+        for attr in row.get(group) or []:
+            if isinstance(attr, dict) and attr.get("key") == "condition" and _str(attr.get("value")):
+                return _str(attr.get("value"))
+    return ""
+
+
+def _marktplaats_url(row: dict[str, Any]) -> str:
+    """The listing page, only ever on a marktplaats.nl host (the path comes from the API)."""
+    vip = _str(row.get("vipUrl"))
+    if vip:
+        url = urljoin(_MARKTPLAATS_BASE, vip)
+        parts = urlsplit(url)
+        if parts.scheme == "https" and (parts.hostname or "").endswith("marktplaats.nl"):
+            return url
+    return f"https://link.marktplaats.nl/{_str(row.get('itemId'))}"
+
+
+def _marktplaats_photo(row: dict[str, Any]) -> str:
+    pictures = row.get("pictures")
+    first = pictures[0] if isinstance(pictures, list) and pictures and isinstance(pictures[0], dict) else {}
+    photo = _str(first.get("mediumUrl") or first.get("largeUrl"))
+    if not photo:
+        images = row.get("imageUrls")
+        photo = _str(images[0]) if isinstance(images, list) and images else ""
+    if photo.startswith("//"):
+        photo = f"https:{photo}"
+    return photo if photo.startswith("https://") else ""
+
+
+def _marktplaats_item(row: Any) -> dict[str, Any] | None:
+    if not isinstance(row, dict):
+        return None
+    title = _str(row.get("title"))
+    item_id = _marktplaats_id(row)
+    if item_id is None or not title:
+        return None
+    seller = row.get("sellerInformation") if isinstance(row.get("sellerInformation"), dict) else {}
+    # ``categorySpecificDescription`` is the longer of the two excerpts; neither is the full text.
+    description = max(_str(row.get("categorySpecificDescription")), _str(row.get("description")), key=len)
+    return _normalized_item(
+        site="marktplaats",
+        domain="www.marktplaats.nl",
+        item_id=item_id,
+        url=_marktplaats_url(row),
+        title=title,
+        description=description,
+        price=_marktplaats_price(row.get("priceInfo")),
+        currency="EUR",
+        photo_url=_marktplaats_photo(row),
+        seller={"id": seller.get("sellerId"), "name": seller.get("sellerName")},
+        # No brand: Marktplaats brand values are per category ("Iphone", "Overige merken"), and a
+        # mismatch with the watchlist brand is a hard reject. Title matching handles it, as on Kijiji.
+        condition=_marktplaats_condition(row),
+    )
+
+
+def _marktplaats_items(rows: list[Any], *, keep_wanted: bool = False) -> list[dict[str, Any]]:
+    """Normalized listings, newest first: organic rows plus the promoted ones that belong among them.
+
+    A promoted ("dagtopper") ad is pinned to the top whatever its age, so most are old ads bought a
+    new spot. One whose id is newer than the oldest organic row on the page really is new, though
+    (ids grow with time), and is kept; it is listed only once, so dropping them all would lose it.
+    """
+    def is_organic(row: dict[str, Any]) -> bool:
+        return _str(row.get("priorityProduct")).upper() in ("", "NONE")
+
+    dict_rows = [row for row in rows if isinstance(row, dict)]
+    organic_ids = [i for i in (_marktplaats_id(r) for r in dict_rows if is_organic(r)) if i is not None]
+    floor = min(organic_ids) if organic_ids else None
+    out: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    for row in dict_rows:
+        if row.get("reserved") is True:  # someone already agreed to buy it
+            continue
+        if not keep_wanted and _MARKTPLAATS_WANTED_RE.match(_str(row.get("title"))):
+            continue
+        item = _marktplaats_item(row)
+        if item is None or item["item_id"] in seen:
+            continue
+        if not is_organic(row) and floor is not None and item["item_id"] < floor:
+            continue
+        seen.add(item["item_id"])
+        out.append(item)
+    out.sort(key=lambda it: it["item_id"], reverse=True)
+    return out
+
+
+def fetch_marktplaats_items(
+    query: str,
+    *,
+    location: str = "",
+    max_price: float | None = None,
+    min_price: float | None = None,
+    per_page: int = 24,
+    proxy_url: str = "",
+    http_client: Any = None,
+    _state: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Fetch Marktplaats (Netherlands) results, newest first, from the site's own search API.
+
+    ``location`` is a Dutch postcode or a known city, with an optional radius in km
+    (``"1012AB"``, ``"Utrecht, 10"``); empty means the whole country. A place we cannot resolve fails
+    the poll rather than quietly searching everywhere.
+    """
+    state = _state if _state is not None else _new_state()
+    limit = max(1, min(96, int(per_page or 24)))
+    q = _str(query)
+    if not q:
+        return []
+
+    def _finish_ok(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        state.update({"status_code": 200, "ok": True, "error": ""})
+        if _state is None:
+            mark_site_result("marktplaats", True, "", 200)
+        return _filter_items_price(items, min_price=min_price, max_price=max_price)[:limit]
+
+    def _finish_fail(error: str, code: int) -> list[dict[str, Any]]:
+        state.update({"status_code": int(code or 0), "ok": False, "error": error})
+        if _state is None:
+            mark_site_result("marktplaats", False, error, int(code or 0))
+        return []
+
+    place = _marktplaats_place(location)
+    if place is None:
+        return _finish_fail("marktplaats_location_unresolved", 0)
+    postcode, km = place
+
+    # Always ask for a full page: promoted, wanted and reserved rows are dropped afterwards.
+    base_params: list[tuple[str, str]] = [
+        ("query", q),
+        ("limit", str(_MARKTPLAATS_PAGE_MAX)),
+        ("sortBy", "SORT_INDEX"),
+        ("sortOrder", "DECREASING"),
+        ("searchInTitleAndDescription", "true"),
+        ("viewOptions", "list-view"),
+    ]
+    if postcode:
+        base_params += [("postcode", postcode), ("distanceMeters", str(km * 1000))]
+    if min_price is not None or max_price is not None:
+        low = str(max(0, int(round(float(min_price) * 100)))) if min_price is not None else "null"
+        high = str(max(0, int(round(float(max_price) * 100)))) if max_price is not None else "null"
+        base_params.append(("attributeRanges[]", f"PriceCents:{low}:{high}"))
+
+    def get_page(page: int, page_state: dict[str, Any]) -> tuple[list[Any] | None, str, int]:
+        """``(rows, error, status)`` for one page: rows is None when the poll did not get a result page."""
+        url = f"{_MARKTPLAATS_SEARCH_URL}?{urlencode(base_params + [('offset', str(page * _MARKTPLAATS_PAGE_MAX))])}"
+        try:
+            response = _http_request(
+                "GET",
+                url,
+                headers={
+                    "accept": "application/json",
+                    "accept-language": "nl-NL,nl;q=0.9,en;q=0.5",
+                    "referer": f"{_MARKTPLAATS_BASE}/",
+                },
+                proxy_url=proxy_url,
+                http_client=http_client,
+                state=page_state,
+                browser=_MARKTPLAATS_BROWSER_PROFILE,
+            )
+        except Exception:
+            return None, page_state.get("error") or "request_failed", int(page_state.get("status_code") or 0)
+        code = _status_code(response)
+        if code in (403, 429):
+            # Definitive: another request at a site that just refused us only makes it worse.
+            return None, "marktplaats_rate_limited" if code == 429 else "marktplaats_blocked", code
+        if code != 200:
+            return None, page_state.get("error") or f"http_{code}", code
+        payload = _response_json(response)
+        rows = payload.get("listings") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            # A 200 that is not a search result (interstitial, changed API): never a healthy empty poll.
+            return None, "marktplaats_unrecognized_response", code
+        return rows, "", code
+
+    rows, error, code = get_page(0, state)
+    if rows is None:
+        return _finish_fail(error, code)
+    if postcode and rows and not any(_marktplaats_has_distance(r) for r in rows):
+        # The API ignores a postcode it does not know and returns the whole country, unsorted by distance.
+        return _finish_fail("marktplaats_location_unresolved", code)
+
+    all_rows = list(rows)
+    items = _marktplaats_items(all_rows, keep_wanted=MARKTPLAATS_KEEP_WANTED_ADS)
+    page = 1
+    while (
+        page < _MARKTPLAATS_MAX_PAGES
+        and len(items) < min(limit, _MARKTPLAATS_WANT_ITEMS)
+        and len(rows) >= _MARKTPLAATS_PAGE_MAX  # a short page is the last one
+    ):
+        rows, _error, _code = get_page(page, _new_state())
+        if rows is None:  # the first page already answered: keep what it gave rather than fail the poll
+            break
+        all_rows.extend(rows)
+        items = _marktplaats_items(all_rows, keep_wanted=MARKTPLAATS_KEEP_WANTED_ADS)
+        page += 1
+
+    return _finish_ok(items)
+
+
 # ---------------------------------------------------------- dispatcher
 _ADAPTERS: dict[str, Callable[..., list[dict[str, Any]]]] = {
     "facebook": fetch_facebook_items,
@@ -2582,6 +2893,7 @@ _ADAPTERS: dict[str, Callable[..., list[dict[str, Any]]]] = {
     "offerup": fetch_offerup_items,
     "mercari": fetch_mercari_items,
     "kijiji": fetch_kijiji_items,
+    "marktplaats": fetch_marktplaats_items,
 }
 
 _SITE_DOMAINS = {
@@ -2591,6 +2903,7 @@ _SITE_DOMAINS = {
     "offerup": "offerup.com",
     "mercari": "www.mercari.com",
     "kijiji": "www.kijiji.ca",
+    "marktplaats": "www.marktplaats.nl",
 }
 
 
@@ -2791,6 +3104,9 @@ def fetch_site_items(
                     kwargs["location"] = location
                 elif key == "kijiji":
                     kwargs["location"] = location or str(meta.get("default_location") or "canada")
+                elif key == "marktplaats":
+                    # A postcode or city, optionally with a radius ("Utrecht, 10"); empty is the whole country.
+                    kwargs["location"] = location
                 found = _call_adapter(_ADAPTERS[key], query, state=poll_state, **kwargs)
         except Exception as exc:
             poll_state["ok"] = False
@@ -2813,6 +3129,7 @@ __all__ = [
     "fetch_craigslist_items",
     "fetch_facebook_items",
     "fetch_kijiji_items",
+    "fetch_marktplaats_items",
     "fetch_mercari_items",
     "fetch_offerup_items",
     "fetch_site_items",

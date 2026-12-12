@@ -1,7 +1,7 @@
 {
   "name": "Atlas: deal radar",
   "short_name": "Atlas",
-  "description": "Snipe underpriced listings on 7 marketplaces, check photos with your own AI, and work it all from one chat.",
+  "description": "Snipe underpriced listings on 8 marketplaces, check photos with your own AI, and work it all from one chat.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

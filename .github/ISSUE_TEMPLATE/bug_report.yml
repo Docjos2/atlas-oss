@@ -40,6 +40,7 @@ body:
         - OfferUp
         - Mercari
         - Kijiji
+        - Marktplaats
         - Not about one marketplace
     validations:
       required: true

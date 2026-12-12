@@ -21,6 +21,7 @@ const SHELL_ASSETS = [
   '/static/sites/vinted.png',
   '/static/sites/wallapop.png',
   '/static/sites/kijiji.png',
+  '/static/sites/marktplaats.png',
 ];
 
 const NETWORK_ONLY_PREFIXES = ['/api/', '/mcp', '/auth/', '/healthz'];

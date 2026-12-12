@@ -48,13 +48,13 @@ STATIC_DIR = PLATFORM_DIR / "static"
 COOKIE_NAME = "vp_token"
 COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 
-# 7 free OSS marketplaces.
-OSS_SITE_IDS = ('facebook', 'vinted', 'wallapop', 'craigslist', 'offerup', 'mercari', 'kijiji')
+# 8 free OSS marketplaces.
+OSS_SITE_IDS = ('facebook', 'vinted', 'wallapop', 'craigslist', 'offerup', 'mercari', 'kijiji', 'marktplaats')
 PAID_SITE_IDS: tuple[str, ...] = ()
 SITE_IDS = OSS_SITE_IDS
 # Backward-compatible alias
 # Free OSS marketplaces.
-CLOUD_PRO_SITE_IDS = ('facebook', 'vinted', 'wallapop', 'craigslist', 'offerup', 'mercari', 'kijiji')
+CLOUD_PRO_SITE_IDS = ('facebook', 'vinted', 'wallapop', 'craigslist', 'offerup', 'mercari', 'kijiji', 'marktplaats')
 # Ops watchdog is throttled inside the background tick (self-healing runs every 5 min).
 _LAST_WATCHDOG_TS = 0.0
 
@@ -180,7 +180,7 @@ async def _json_body(request: Request) -> dict[str, Any]:
 
 
 def _normalize_sites(value: Any) -> list[str]:
-    """Normalize arbitrary input to allowed site ids (7 OSS + 3 paid, Vinted default).
+    """Normalize arbitrary input to allowed site ids (8 OSS + 3 paid, Vinted default).
 
     Unknown labels (including legacy removed sites) are dropped instead of
     failing a watchlist save; an empty result always falls back to Vinted so
@@ -205,8 +205,8 @@ def _normalize_sites(value: Any) -> list[str]:
 
 
 def _sites_fallback(region: str = "") -> dict[str, Any]:
-    """Minimal OSS site catalog fallback (7 free marketplaces)."""
-    labels = {'facebook': 'Facebook Marketplace', 'vinted': 'Vinted', 'wallapop': 'Wallapop', 'craigslist': 'Craigslist', 'offerup': 'OfferUp', 'mercari': 'Mercari', 'kijiji': 'Kijiji'}
+    """Minimal OSS site catalog fallback (8 free marketplaces)."""
+    labels = {'facebook': 'Facebook Marketplace', 'vinted': 'Vinted', 'wallapop': 'Wallapop', 'craigslist': 'Craigslist', 'offerup': 'OfferUp', 'mercari': 'Mercari', 'kijiji': 'Kijiji', 'marktplaats': 'Marktplaats'}
     return {
         "region": region,
         "sites": [{"id": sid, "name": label, "label": label, "tier": "oss", "available": True} for sid, label in labels.items()],
@@ -1137,7 +1137,7 @@ def create_app(db_path: Path | str | None = None, mode: str | None = None, start
 
     # ------------------------------------------------ sites / ops / AI support
     async def api_sites(request: Request) -> Response:
-        """OSS site catalog (7 free marketplaces, optionally filtered by region)."""
+        """OSS site catalog (8 free marketplaces, optionally filtered by region)."""
         region = request.query_params.get("region", "")
         allowed = set(CLOUD_PRO_SITE_IDS)
         try:
@@ -1294,7 +1294,7 @@ def create_app(db_path: Path | str | None = None, mode: str | None = None, start
     def _validate_watchlist_input(body: dict[str, Any], user: dict[str, Any], *, existing: int = 0) -> dict[str, Any]:
         limits = tier_limits(user, mode=resolved_mode)
         data = dict(body)
-        # Multi-site selector: 7 OSS sites + 3 paid sites (Vinted by default) + optional city/location.
+        # Multi-site selector: 8 OSS sites + 3 paid sites (Vinted by default) + optional city/location.
         data["sites"] = _normalize_sites(data.get("sites"))
         if not _is_selfhost(resolved_mode) and str(limits.get("tier") or user.get("tier") or "free").strip().lower() == "free":
             blocked_sites = [s for s in data["sites"] if s in PAID_SITE_IDS]

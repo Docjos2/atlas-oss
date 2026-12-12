@@ -961,7 +961,7 @@
   /* A pasted listing link becomes the attached deal when it is one of this user's own deals.
      The free app cannot open a single listing page for any marketplace, so a link Atlas has
      not seen stays plain text (nothing is made up). */
-  const LISTING_SITES = [['vinted', /(^|\.)vinted\.[a-z.]{2,6}$/i], ['facebook', /(^|\.)facebook\.com$/i], ['offerup', /(^|\.)offerup\.com$/i], ['craigslist', /(^|\.)craigslist\.org$/i], ['mercari', /(^|\.)mercari\.com$/i], ['wallapop', /(^|\.)wallapop\.com$/i], ['kijiji', /(^|\.)kijiji\.ca$/i]];
+  const LISTING_SITES = [['vinted', /(^|\.)vinted\.[a-z.]{2,6}$/i], ['facebook', /(^|\.)facebook\.com$/i], ['offerup', /(^|\.)offerup\.com$/i], ['craigslist', /(^|\.)craigslist\.org$/i], ['mercari', /(^|\.)mercari\.com$/i], ['wallapop', /(^|\.)wallapop\.com$/i], ['kijiji', /(^|\.)kijiji\.ca$/i], ['marktplaats', /(^|\.)marktplaats\.nl$/i]];
   const linkParts = (u) => {
     try {
       const p = new URL(String(u || ''));

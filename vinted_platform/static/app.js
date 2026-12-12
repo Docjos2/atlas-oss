@@ -103,9 +103,9 @@
   };
   /* Each marketplace's own currency (the server sends the real one on every deal; this is for
      forms, before there is a deal). Vinted and OLX follow the domain / country. */
-  const SITE_CURRENCY = { offerup: 'USD', mercari: 'USD', craigslist: 'USD', facebook: '', kijiji: 'CAD', wallapop: 'EUR', kleinanzeigen: 'EUR', leboncoin: 'EUR', olx: 'PLN', vinted: '' };
+  const SITE_CURRENCY = { offerup: 'USD', mercari: 'USD', craigslist: 'USD', facebook: '', kijiji: 'CAD', marktplaats: 'EUR', wallapop: 'EUR', kleinanzeigen: 'EUR', leboncoin: 'EUR', olx: 'PLN', vinted: '' };
 
-  /* Atlas OSS - the 7 free marketplaces a watchlist can scan. */
+  /* Atlas OSS - the 8 free marketplaces a watchlist can scan. */
   const OSS_SITE_OPTIONS = [
     { id: 'facebook', label: 'Facebook Marketplace', tier: 'oss' },
     { id: 'vinted', label: 'Vinted', tier: 'oss' },
@@ -114,11 +114,12 @@
     { id: 'offerup', label: 'OfferUp', tier: 'oss' },
     { id: 'mercari', label: 'Mercari', tier: 'oss' },
     { id: 'kijiji', label: 'Kijiji', tier: 'oss' },
+    { id: 'marktplaats', label: 'Marktplaats', tier: 'oss' },
   ];
   const PAID_SITE_OPTIONS = [];
   const SITE_OPTIONS = [...OSS_SITE_OPTIONS];
   const SITE_IDS = SITE_OPTIONS.map((s) => s.id);
-  const SHORT_SITE = { facebook: 'Facebook', craigslist: 'Craigslist', offerup: 'OfferUp', mercari: 'Mercari', vinted: 'Vinted', wallapop: 'Wallapop', kijiji: 'Kijiji', kleinanzeigen: 'Kleinanzeigen', leboncoin: 'Leboncoin', olx: 'OLX', ebay: 'eBay' };
+  const SHORT_SITE = { facebook: 'Facebook', craigslist: 'Craigslist', offerup: 'OfferUp', mercari: 'Mercari', vinted: 'Vinted', wallapop: 'Wallapop', kijiji: 'Kijiji', marktplaats: 'Marktplaats', kleinanzeigen: 'Kleinanzeigen', leboncoin: 'Leboncoin', olx: 'OLX', ebay: 'eBay' };
   const POLL_PRESETS = [15, 30, 60, 180, 300, 600];
 
   /* Where the user lives decides which sites are offered (tabs, new snipe, Settings).
@@ -131,7 +132,7 @@
     { id: 'FR', label: 'France', cur: 'EUR', sites: ['leboncoin', 'vinted', 'facebook'] },
     { id: 'ES', label: 'Spain', cur: 'EUR', sites: ['wallapop', 'vinted', 'facebook'] },
     { id: 'IT', label: 'Italy', cur: 'EUR', sites: ['vinted', 'wallapop', 'facebook'] },
-    { id: 'NL', label: 'Netherlands', cur: 'EUR', sites: ['vinted', 'facebook'] },
+    { id: 'NL', label: 'Netherlands', cur: 'EUR', sites: ['marktplaats', 'vinted', 'facebook'] },
     { id: 'PL', label: 'Poland', cur: 'PLN', sites: ['olx', 'vinted', 'facebook'] },
     { id: 'PT', label: 'Portugal', cur: 'EUR', sites: ['olx', 'wallapop', 'vinted', 'facebook'] },
   ];
@@ -425,7 +426,7 @@
     return SHORT_SITE[s] || s;
   }
   /* The real marketplace icon (static/sites/<id>.png) on a white backing. 16px beside a name, 20px alone. */
-  const SITE_ICONS = new Set(['facebook', 'offerup', 'craigslist', 'mercari', 'vinted', 'wallapop', 'kijiji', 'kleinanzeigen', 'leboncoin', 'olx', 'ebay', 'discord', 'telegram']);
+  const SITE_ICONS = new Set(['facebook', 'offerup', 'craigslist', 'mercari', 'vinted', 'wallapop', 'kijiji', 'marktplaats', 'kleinanzeigen', 'leboncoin', 'olx', 'ebay', 'discord', 'telegram']);
   function siteIcon(site, size = 16) {
     const s = String(site || '').toLowerCase();
     if (!SITE_ICONS.has(s)) return '';
@@ -644,7 +645,7 @@
     state.authMode = mode;
     const signup = mode === 'signup';
     $('#auth-title').textContent = signup ? 'Create your Atlas account' : 'Sign in to Atlas';
-    $('#auth-sub').textContent = signup ? 'Free. Snipe listings on 7 marketplaces and check photos with your own AI.' : 'Your snipes, deals and assistant in one place.';
+    $('#auth-sub').textContent = signup ? 'Free. Snipe listings on 8 marketplaces and check photos with your own AI.' : 'Your snipes, deals and assistant in one place.';
     $('#auth-submit').textContent = signup ? 'Create account' : 'Sign in';
     $('#auth-switch').textContent = signup ? 'I already have an account' : 'New here? Create an account';
     $('#auth-password').autocomplete = signup ? 'new-password' : 'current-password';
@@ -1643,7 +1644,7 @@
     const sites = [];
     const SITE_WORDS = [
       ['facebook', /\b(facebook|fb marketplace|fb|marketplace)\b/i], ['offerup', /\boffer ?up\b/i], ['craigslist', /\b(craigslist|cl)\b/i],
-      ['mercari', /\bmercari\b/i], ['vinted', /\bvinted\b/i], ['wallapop', /\bwallapop\b/i], ['kijiji', /\bkijiji\b/i],
+      ['mercari', /\bmercari\b/i], ['vinted', /\bvinted\b/i], ['wallapop', /\bwallapop\b/i], ['kijiji', /\bkijiji\b/i], ['marktplaats', /\bmarktplaats\b/i],
       ['kleinanzeigen', /\bkleinanzeigen\b/i], ['leboncoin', /\bleboncoin\b/i], ['olx', /\bolx\b/i],
     ];
     const allowed = siteOptions().map((o) => o.id);
@@ -5689,7 +5690,7 @@
         title = 'Where are you looking?';
         lede = 'One search across your marketplaces. Atlas checks them for you and puts every listing under your limit in one feed.';
         panel = `<label class="field">Country<select class="select" name="region">${COUNTRIES.map((c) => `<option value="${esc(c.id)}" ${region === c.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select></label>
-          <label class="field">City or ZIP code<input class="input" name="location" maxlength="80" autocomplete="off" placeholder="Phoenix, AZ or 85004" value="${esc(draft.location)}" />
+          <label class="field">City or ZIP code<input class="input" name="location" maxlength="80" autocomplete="off" placeholder="${region === 'NL' ? 'Utrecht or 3511AB' : 'Phoenix, AZ or 85004'}" value="${esc(draft.location)}" />
             <small>Local marketplaces search around here. You can change it for each snipe.</small></label>`;
       } else if (id === 'sites') {
         title = 'Which marketplaces?';

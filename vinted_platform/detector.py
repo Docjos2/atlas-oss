@@ -156,6 +156,7 @@ JUNK_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
             r"|\bfur\s+ersatzteile\b|\bersatzteilspender\b|\bdefekt\b|\bkaputt\b"
             r"|\bpara\s+piezas\b|\bpara\s+repuestos?\b|\bper\s+ricambi\b"
             r"|\bvoor\s+onderdelen\b|\bna\s+czesci\b"
+            r"|\bkapot\b|\bvoor\s+reparatie\b|(?<!\bgeen\s)(?<!\bzonder\s)(?<!\bniet\s)\bdefecte?\b"
         ),
     ),
     (
@@ -164,7 +165,7 @@ JUNK_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
             r"\bnot\s+working\b|\bdoes\s?n[o']?t\s+work\b|\bdont\s+work\b|\bnot\s+functional\b"
             r"|\bnon[\s-]*fonctionnel\b|\bne\s+fonctionne\s+pas\b"
             r"|\bnicht\s+funktionsfahig\b|\bfunktioniert\s+nicht\b"
-            r"|\bno\s+funciona\b|\bnon\s+funziona\b|\bwerkt\s+niet\b|\bnie\s+dziala\b"
+            r"|\bno\s+funciona\b|\bnon\s+funziona\b|\bwerkt\s+niet\b|\bniet\s+werkend\b|\bnie\s+dziala\b"
         ),
     ),
     (
@@ -173,6 +174,7 @@ JUNK_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
             r"\bbroken\b|\bcracked\b|\bshattered\b|\bcasse\b|\bcassee\b|\bfissure\b|\bfissuree\b"
             r"|\bgebrochen\b|\bgerissen\b|\broto\b|\brota\b|\brotura\b|\brotto\b|\brotta\b"
             r"|\bgebroken\b|\bpekniety\b|\bpeknieta\b|\bstluczony\b|\bstluczona\b"
+            r"|\bgebarsten\b|(?<!\bniet\s)(?<!\bgeen\s)\bbeschadigde?\b"
         ),
     ),
     (
@@ -418,6 +420,7 @@ SITE_NATIVE_FILTERS: dict[str, dict[str, dict[str, Any]]] = {
         "olx": {"param": "filter_float_price:from"},
         "leboncoin": {"param": "price", "format": "min-max"},
         "kijiji": {"param": "price", "format": "min__max"},
+        "marktplaats": {"param": "attributeRanges[]", "format": "PriceCents:min:max", "unit": "cents"},
     },
     "max_price": {
         "craigslist": {"param": "max_price"},
@@ -427,6 +430,7 @@ SITE_NATIVE_FILTERS: dict[str, dict[str, dict[str, Any]]] = {
         "olx": {"param": "filter_float_price:to"},
         "leboncoin": {"param": "price", "format": "min-max"},
         "kijiji": {"param": "price", "format": "min__max"},
+        "marktplaats": {"param": "attributeRanges[]", "format": "PriceCents:min:max", "unit": "cents"},
     },
 }
 

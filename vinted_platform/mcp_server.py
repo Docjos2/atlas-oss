@@ -13,7 +13,7 @@ Tool surface (16 tools, all returning clean JSON strings):
   settings        vinted_accounts_list, vinted_account_health, vinted_ai_settings,
                   vinted_set_active_hours, vinted_speed_status
   marketplaces    Facebook Marketplace, Vinted, Wallapop, Craigslist, OfferUp,
-                  Mercari, Kijiji (7 OSS sites)
+                  Mercari, Kijiji, Marktplaats (8 OSS sites)
 
 eBay automation, CJ dropshipping and the extra Cloud marketplaces are not in this build.
 """
@@ -60,15 +60,15 @@ CURRENT_MODE: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "vinted_mcp_mode", default=None
 )
 
-# 7 free OSS marketplaces.
-OSS_SITE_IDS = ('facebook', 'vinted', 'wallapop', 'craigslist', 'offerup', 'mercari', 'kijiji')
+# 8 free OSS marketplaces.
+OSS_SITE_IDS = ('facebook', 'vinted', 'wallapop', 'craigslist', 'offerup', 'mercari', 'kijiji', 'marktplaats')
 PAID_SITE_IDS: tuple[str, ...] = ()
 SITE_IDS = OSS_SITE_IDS
 # Backward-compatible alias
 # Free OSS marketplaces supported by local Atlas watchlists.
-CLOUD_PRO_SITE_IDS = ('facebook', 'vinted', 'wallapop', 'craigslist', 'offerup', 'mercari', 'kijiji')
+CLOUD_PRO_SITE_IDS = ('facebook', 'vinted', 'wallapop', 'craigslist', 'offerup', 'mercari', 'kijiji', 'marktplaats')
 
-_SITE_LABELS: dict[str, tuple[str, str]] = {'facebook': ('Facebook Marketplace', 'oss'), 'vinted': ('Vinted', 'oss'), 'wallapop': ('Wallapop', 'oss'), 'craigslist': ('Craigslist', 'oss'), 'offerup': ('OfferUp', 'oss'), 'mercari': ('Mercari', 'oss'), 'kijiji': ('Kijiji', 'oss')}
+_SITE_LABELS: dict[str, tuple[str, str]] = {'facebook': ('Facebook Marketplace', 'oss'), 'vinted': ('Vinted', 'oss'), 'wallapop': ('Wallapop', 'oss'), 'craigslist': ('Craigslist', 'oss'), 'offerup': ('OfferUp', 'oss'), 'mercari': ('Mercari', 'oss'), 'kijiji': ('Kijiji', 'oss'), 'marktplaats': ('Marktplaats', 'oss')}
 
 
 def _normalize_sites(value: Any) -> list[str]:
@@ -366,10 +366,12 @@ def vinted_watchlist_add(
         min_profit: Minimum acceptable net profit, in ``currency`` (optional).
         ebay_query: Optional resale search label.
         priority: Double this watchlist's share of the tier RPM budget (2x speed).
-        sites: Sites to scan — 7 OSS (facebook, vinted, wallapop, craigslist,
-            offerup, mercari, kijiji);
+        sites: Sites to scan — 8 OSS (facebook, vinted, wallapop, craigslist,
+            offerup, mercari, kijiji, marktplaats);
             defaults to ["vinted"].
-        location: Optional city/location, e.g. "phoenix" for Craigslist.
+        location: Optional city/location, e.g. "phoenix" for Craigslist, or a Dutch
+            postcode or city with an optional radius in km for Marktplaats
+            ("1012AB", "Utrecht, 10").
         currency: Currency max_price / min_price / target / min_profit are in
             (USD, GBP, EUR, CAD, PLN, ...). Each listing is compared after
             converting to its own currency. Empty = the marketplace's currency
@@ -446,8 +448,8 @@ def vinted_watchlist_update(watchlist_id: str, patch: dict) -> str:
     searches automatically donate unused RPM to fast searches under water-filling
     (clamped to tier floor: 10s self-host, 15s Pro/Turbo, 180s Free).
 
-    Allowed ``sites``: 7 OSS (facebook, vinted, wallapop, craigslist, offerup,
-    mercari, kijiji).
+    Allowed ``sites``: 8 OSS (facebook, vinted, wallapop, craigslist, offerup,
+    mercari, kijiji, marktplaats).
 
     Tier 1 extras: ``grading_rubric`` (plain-language rules), ``min_profit``
     (minimum net profit, or null to clear), ``ebay_query`` (optional resale label)
@@ -498,7 +500,7 @@ def vinted_watchlist_delete(watchlist_id: str) -> str:
 @mcp.tool
 @_guard
 def vinted_sites_list(region: str = "") -> str:
-    """List the 7 free OSS marketplaces a watchlist can target.
+    """List the 8 free OSS marketplaces a watchlist can target.
 
     Args:
         region: Optional region filter (e.g. "us", "eu") passed to the site catalog.
