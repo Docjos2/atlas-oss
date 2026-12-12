@@ -354,6 +354,10 @@ Would you rather not run anything yourself? **Atlas Cloud** will be the hosted v
 
 **[Join the Discord to hear when it opens](https://discord.gg/hNpESD4Pyn)**. It will be a separate, paid service; this repository stays free and complete on its own.
 
+## Use Atlas on your phone
+
+Atlas installs on a phone like an app: its own icon, full screen, a tab bar along the bottom. It needs a private `https://` address to your copy, and [the phone guide](./docs/PHONE.md) shows how to set that up in a few minutes (Tailscale, or a server). The free build has no login, so never open it to the internet.
+
 ## Run it around the clock yourself
 
 Atlas scans while it is running. To keep your own copy scanning when your computer is off, put it on a small server: **[docs/DEPLOY.md](./docs/DEPLOY.md)** covers [exe.dev](https://exe.dev) and any Linux box step by step, with one-click updates and automatic rollback from GitHub Actions. The Docker image is `ghcr.io/ethanashi/atlas-oss`.

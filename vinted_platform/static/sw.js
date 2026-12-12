@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Atlas contributors
 /* Atlas service worker: app shell cache so the app opens offline; API and MCP always live. */
-const VERSION = 'atlas-v8';
+const VERSION = 'atlas-v9';
 const SHELL_CACHE = `${VERSION}-shell`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -22,6 +22,8 @@ const SHELL_ASSETS = [
   '/static/sites/wallapop.png',
   '/static/sites/kijiji.png',
   '/static/sites/marktplaats.png',
+  '/static/icons/icon-192.png',
+  '/static/icons/apple-touch-icon.png',
 ];
 
 const NETWORK_ONLY_PREFIXES = ['/api/', '/mcp', '/auth/', '/healthz'];
